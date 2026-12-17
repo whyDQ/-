@@ -1,0 +1,6 @@
+# 本地临时 / 系统文件
+.DS_Store
+*.zip
+next-step.sh
+deploy-boosbiz.sh
+.workbuddy-ai/
