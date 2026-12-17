@@ -313,6 +313,137 @@
   }, isObj(CONTENT.footer) ? CONTENT.footer : {});
   if (!isObj(CONTENT.footer)) warn('footer 为空或拼写有误（正确字段名为 footer），页脚信息将不完整');
 
+  /* ---------- Theme: 外观（颜色 / 字体 / 圆角 / 组件样式 / 自定义 CSS） ---------- */
+  const THEME = isObj(CONTENT.theme) ? CONTENT.theme : {};
+  const THEME_COLOR_KEYS = [
+    ['primary', '主色'], ['ink', '标题文字色'], ['text', '正文文字色'],
+    ['muted', '次要文字色'], ['pageBg', '浅灰背景色'], ['footerBg', '页脚背景色']
+  ];
+  const hexToRgb = (hex) => {
+    let h = String(hex || '').trim().replace('#', '');
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  };
+  const rgbToHex = (r, g, b) => '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+  const mixHex = (hex, target, ratio) => {
+    const a = hexToRgb(hex);
+    const b = hexToRgb(target);
+    if (!a || !b) return hex;
+    return rgbToHex(a[0] + (b[0] - a[0]) * ratio, a[1] + (b[1] - a[1]) * ratio, a[2] + (b[2] - a[2]) * ratio);
+  };
+  const OVERRIDE_SELECTORS = {
+    page: 'body',
+    header: '.site-header',
+    navLink: '.nav-link',
+    brand: '.brand-text strong',
+    btnPrimary: '.btn-primary',
+    btnOutline: '.btn-outline',
+    sectionTitle: '.section-title',
+    sectionDesc: '.section-desc',
+    eyebrow: '.eyebrow',
+    filterTab: '.tab',
+    compCard: '.comp-card',
+    compTitle: '.comp-title button',
+    compMeta: '.comp-meta-row',
+    quickName: '.quick-name',
+    guideFeatureTitle: '.guide-feature h3',
+    guideRowTitle: '.guide-row-title',
+    rankName: '.rank-name',
+    teamTitle: '.team-title',
+    footer: '.site-footer',
+    footerTitle: '.footer-col h4',
+    footerLink: '.footer-col > a, .footer-link-btn',
+    footerDesc: '.footer-desc'
+  };
+
+  function buildThemeCss() {
+    const css = [];
+    if (hexToRgb(THEME.footerBg) && String(THEME.footerBg).toUpperCase() !== '#111318') {
+      css.push(`.site-footer { background: ${THEME.footerBg}; }`);
+    }
+    if (str(THEME.fontFamily, '')) {
+      css.push(`body, button, input, select, textarea { font-family: ${THEME.fontFamily}; }`);
+    }
+    const ov = isObj(THEME.overrides) ? THEME.overrides : {};
+    Object.keys(ov).forEach((key) => {
+      const sel = OVERRIDE_SELECTORS[key];
+      const o = ov[key];
+      if (!sel || !isObj(o)) {
+        if (!sel) warn(`theme.overrides 中的「${key}」不是可识别的组件，已忽略`);
+        return;
+      }
+      const decl = [];
+      if (hexToRgb(o.color)) decl.push(`color: ${o.color}`);
+      if (hexToRgb(o.background)) decl.push(`background: ${o.background}`);
+      if (num(o.fontSize, 0) > 0) decl.push(`font-size: ${num(o.fontSize, 0)}px`);
+      if (o.fontWeight) decl.push(`font-weight: ${o.fontWeight}`);
+      if (o.underline === 'underline' || o.underline === 'none') decl.push(`text-decoration: ${o.underline}`);
+      if (o.textAlign) decl.push(`text-align: ${o.textAlign}`);
+      if (o.letterSpacing !== undefined && o.letterSpacing !== '') decl.push(`letter-spacing: ${num(o.letterSpacing, 0)}px`);
+      if (num(o.lineHeight, 0) > 0) decl.push(`line-height: ${num(o.lineHeight, 0)}`);
+      if (num(o.radius, -1) >= 0) decl.push(`border-radius: ${num(o.radius, 0)}px`);
+      if (typeof o.shadow === 'string' && o.shadow) decl.push(`box-shadow: ${o.shadow}`);
+      if (num(o.marginTop, 0) !== 0) decl.push(`margin-top: ${num(o.marginTop, 0)}px`);
+      if (num(o.marginLeft, 0) !== 0) decl.push(`margin-left: ${num(o.marginLeft, 0)}px`);
+      if (decl.length) css.push(`${sel} { ${decl.map((d) => d + ' !important').join('; ')}; }`);
+    });
+    if (str(THEME.customCss, '')) css.push(THEME.customCss);
+    return css.join('\n');
+  }
+
+  function applyTheme() {
+    THEME_COLOR_KEYS.forEach(([key, label]) => {
+      if (THEME[key] !== undefined && THEME[key] !== '' && !hexToRgb(THEME[key])) {
+        warn(`theme.${key}（${label}）「${THEME[key]}」不是有效的 #RRGGBB 颜色，已忽略`);
+      }
+    });
+    const root = document.documentElement;
+    const setVar = (k, v) => root.style.setProperty(k, v);
+    if (hexToRgb(THEME.primary) && String(THEME.primary).toUpperCase() !== '#FF6B00') {
+      const p = THEME.primary;
+      const rgb = hexToRgb(p);
+      setVar('--orange', p);
+      setVar('--orange-rgb', `${rgb[0]} ${rgb[1]} ${rgb[2]}`);
+      setVar('--orange-500', mixHex(p, '#FFFFFF', 0.10));
+      setVar('--orange-600', mixHex(p, '#000000', 0.05));
+      setVar('--orange-700', mixHex(p, '#000000', 0.15));
+      setVar('--orange-800', mixHex(p, '#000000', 0.28));
+      setVar('--orange-50', mixHex(p, '#FFFFFF', 0.95));
+      setVar('--orange-100', mixHex(p, '#FFFFFF', 0.89));
+      setVar('--orange-200', mixHex(p, '#FFFFFF', 0.80));
+      setVar('--orange-deep', mixHex(p, '#000000', 0.07));
+      setVar('--orange-accent', mixHex(p, '#FFFFFF', 0.16));
+      setVar('--orange-soft', mixHex(p, '#FFFFFF', 0.42));
+      setVar('--orange-hi', mixHex(p, '#FFFFFF', 0.60));
+      setVar('--orange-tint', mixHex(p, '#FFFFFF', 0.95));
+    }
+    if (hexToRgb(THEME.ink)) setVar('--ink', THEME.ink);
+    if (hexToRgb(THEME.text)) setVar('--text', THEME.text);
+    if (hexToRgb(THEME.muted)) {
+      setVar('--muted', THEME.muted);
+      if (String(THEME.muted).toUpperCase() !== '#667085') setVar('--muted-2', mixHex(THEME.muted, '#FFFFFF', 0.22));
+    }
+    if (hexToRgb(THEME.pageBg)) setVar('--bg', THEME.pageBg);
+    const rs = num(THEME.radiusScale, 1);
+    if (rs >= 0 && rs !== 1) {
+      setVar('--radius-xl', Math.round(24 * rs) + 'px');
+      setVar('--radius-lg', Math.round(20 * rs) + 'px');
+      setVar('--radius-md', Math.round(16 * rs) + 'px');
+      setVar('--radius-sm', Math.round(12 * rs) + 'px');
+    }
+    if (num(THEME.containerWidth, 0) > 0) setVar('--container', num(THEME.containerWidth, 1240) + 'px');
+    if (num(THEME.headerHeight, 0) > 0) setVar('--header-h', num(THEME.headerHeight, 72) + 'px');
+
+    let styleEl = document.getElementById('site-theme-css');
+    if (!styleEl) {
+      styleEl = document.createElement('style');
+      styleEl.id = 'site-theme-css';
+      document.head.appendChild(styleEl);
+    }
+    styleEl.textContent = buildThemeCss();
+  }
+
   /* ---------- State ---------- */
   const state = {
     tab: 'all',
@@ -2328,6 +2459,7 @@
 
   /* ---------- Init ---------- */
   function init() {
+    applyTheme();
     applySite();
     renderHero();
     renderQuick();

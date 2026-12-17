@@ -660,6 +660,36 @@ window.SITE_CONTENT = {
       { label: '服务条款', toast: '《服务条款》完整文本可在正式上线后查看，如有疑问请联系 service@boosbiz.com' },
       { label: '帮助中心', toast: '帮助中心：常见问题请发送邮件至 hello@boosbiz.com，我们将在 1 个工作日内回复' }
     ]
+  },
+
+  /* ===========================================================
+     11. 外观主题（颜色 / 字体 / 圆角 / 布局 / 组件样式 / 自定义 CSS）
+     -----------------------------------------------------------
+     · 都可在 editor.html 的「外观」分区里可视化修改，这里也可直接改
+     · primary 主色：自动派生浅色底、悬停深色等 7 个色阶
+     · fontFamily 留空 = 默认（Manrope + 苹方/雅黑）；可填 CSS 字体族
+     · radiusScale 圆角倍率：0 = 全直角，1 = 默认，1.5 = 更圆
+     · overrides 组件样式覆盖，例如：
+       overrides: {
+         btnPrimary: { background: '#2563EB', radius: 999, fontSize: 15 },
+         sectionTitle: { fontSize: 40, underline: 'underline', textAlign: 'center' },
+         compCard: { radius: 12, shadow: '0 12px 28px -12px rgba(16,24,40,.18)' }
+       }
+     · customCss 自定义 CSS（高级），会原样注入页面，可覆盖任何样式
+     =========================================================== */
+  theme: {
+    primary: '#FF6B00',
+    ink: '#14161A',
+    text: '#3D4450',
+    muted: '#667085',
+    pageBg: '#F5F7FA',
+    footerBg: '#111318',
+    fontFamily: '',
+    radiusScale: 1,
+    containerWidth: 1240,
+    headerHeight: 72,
+    overrides: {},
+    customCss: ''
   }
 
 };
