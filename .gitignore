@@ -10,3 +10,6 @@ deploy-boosbiz.sh
 editor.html
 caddy-integrate.sh
 content.backup-*.js
+
+# 一次性服务器脚本（不入库）
+wipe-yijnsim.sh
