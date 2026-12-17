@@ -4,3 +4,9 @@
 next-step.sh
 deploy-boosbiz.sh
 .workbuddy-ai/
+
+# 本地文档 / 工具（不随站点发布到公网）
+*.md
+editor.html
+caddy-integrate.sh
+content.backup-*.js
