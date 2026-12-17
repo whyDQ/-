@@ -690,6 +690,30 @@ window.SITE_CONTENT = {
     headerHeight: 72,
     overrides: {},
     customCss: ''
-  }
+  },
+
+  /* ===========================================================
+     12. 版面 / 图层（板块顺序、文件夹分组、自定义板块）
+     -----------------------------------------------------------
+     · 数组顺序 = 页面从上到下的显示顺序（页脚固定在最底部，不在此列表）
+     · type 可选：hero 首屏轮播 / quick 快捷入口 / competitions 竞赛推荐 /
+       insights 资讯榜单（以上为内置板块，各只能出现一次）；
+       custom 自定义板块；group 文件夹（用 children 装子板块 / 子文件夹，可多层嵌套）
+     · name：在编辑器图层里显示的名字（不影响页面）
+     · visible: false → 隐藏该板块（不删除）
+     · custom 的 props：
+         html（支持 HTML）、background、color、fontSize、paddingTop、paddingBottom、
+         maxWidth（0 = 跟随全站容器）、align（left / center / right）
+     · group 的 props：
+         background、paddingTop / paddingBottom / paddingLeft / paddingRight、
+         radius、maxWidth（0 = 全宽）
+     · 都可在 editor.html 的「🗂️ 版面 / 图层」里图形化操作（新建、复制、剪切、粘贴、排序）
+     =========================================================== */
+  layout: [
+    { id: 'blk-hero', type: 'hero', name: '首屏轮播', visible: true },
+    { id: 'blk-quick', type: 'quick', name: '快捷入口', visible: true },
+    { id: 'blk-competitions', type: 'competitions', name: '竞赛推荐', visible: true },
+    { id: 'blk-insights', type: 'insights', name: '资讯榜单', visible: true }
+  ]
 
 };

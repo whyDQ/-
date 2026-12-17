@@ -444,6 +444,97 @@
     styleEl.textContent = buildThemeCss();
   }
 
+  /* ---------- Layout: 版面 / 图层（板块顺序、文件夹分组、自定义板块） ---------- */
+  const LAYOUT_BUILTINS = { hero: '#home', quick: '#activities', competitions: '#competitions', insights: '#insights' };
+  const LAYOUT_BUILTIN_NAMES = { hero: '首屏轮播', quick: '快捷入口', competitions: '竞赛推荐', insights: '资讯榜单' };
+
+  function layoutDefault() {
+    return [
+      { id: 'blk-hero', type: 'hero', name: '首屏轮播', visible: true },
+      { id: 'blk-quick', type: 'quick', name: '快捷入口', visible: true },
+      { id: 'blk-competitions', type: 'competitions', name: '竞赛推荐', visible: true },
+      { id: 'blk-insights', type: 'insights', name: '资讯榜单', visible: true }
+    ];
+  }
+
+  function applyLayout() {
+    const mainEl = document.querySelector('main');
+    if (!mainEl) return;
+    let rootEl = document.getElementById('layoutRoot');
+    if (!rootEl) {
+      rootEl = document.createElement('div');
+      rootEl.id = 'layoutRoot';
+      rootEl.className = 'layout-root';
+      mainEl.insertBefore(rootEl, mainEl.firstChild);
+    }
+    const builtinEls = {};
+    Object.keys(LAYOUT_BUILTINS).forEach((k) => {
+      const node = document.querySelector(LAYOUT_BUILTINS[k]);
+      if (node) builtinEls[k] = node;
+    });
+    Object.keys(builtinEls).forEach((k) => {
+      const node = builtinEls[k];
+      if (node.parentNode) node.parentNode.removeChild(node);
+      node.hidden = false;
+    });
+
+    const usedBuiltins = new Set();
+    let customSeq = 0;
+
+    function renderNode(node, parentEl) {
+      if (!isObj(node)) return;
+      const visible = node.visible !== false;
+
+      if (node.type === 'group') {
+        const g = document.createElement('div');
+        g.className = 'layout-group';
+        if (node.id) g.dataset.blockId = String(node.id);
+        const p = isObj(node.props) ? node.props : {};
+        if (p.background) g.style.background = p.background;
+        const pt = num(p.paddingTop, 0), pb = num(p.paddingBottom, 0), pl = num(p.paddingLeft, 0), pr = num(p.paddingRight, 0);
+        if (pt || pb || pl || pr) g.style.padding = `${pt}px ${pr}px ${pb}px ${pl}px`;
+        if (num(p.radius, 0) > 0) { g.style.borderRadius = num(p.radius, 0) + 'px'; g.style.overflow = 'hidden'; }
+        if (num(p.maxWidth, 0) > 0) { g.style.maxWidth = num(p.maxWidth, 0) + 'px'; g.style.marginLeft = 'auto'; g.style.marginRight = 'auto'; }
+        if (!visible) g.hidden = true;
+        (Array.isArray(node.children) ? node.children : []).forEach((c) => renderNode(c, g));
+        parentEl.appendChild(g);
+        return;
+      }
+
+      if (node.type === 'custom') {
+        const sec = document.createElement('section');
+        sec.className = 'custom-block';
+        if (node.id) sec.dataset.blockId = String(node.id);
+        const p = isObj(node.props) ? node.props : {};
+        if (p.background) sec.style.background = p.background;
+        if (p.color) sec.style.color = p.color;
+        if (num(p.fontSize, 0) > 0) sec.style.fontSize = num(p.fontSize, 0) + 'px';
+        sec.style.paddingTop = num(p.paddingTop, 56) + 'px';
+        sec.style.paddingBottom = num(p.paddingBottom, 56) + 'px';
+        const inner = document.createElement('div');
+        inner.className = 'container';
+        if (num(p.maxWidth, 0) > 0) inner.style.maxWidth = num(p.maxWidth, 0) + 'px';
+        if (p.align) inner.style.textAlign = p.align;
+        inner.innerHTML = typeof p.html === 'string' ? p.html : '';
+        sec.appendChild(inner);
+        if (!visible) sec.hidden = true;
+        parentEl.appendChild(sec);
+        return;
+      }
+
+      const el = builtinEls[node.type];
+      if (!el) { warn(`layout 中出现未知的板块类型「${node.type}」，已跳过`); return; }
+      if (usedBuiltins.has(node.type)) { warn(`layout 中内置板块「${LAYOUT_BUILTIN_NAMES[node.type] || node.type}」出现了多次，只显示第一个`); return; }
+      usedBuiltins.add(node.type);
+      el.hidden = !visible;
+      parentEl.appendChild(el);
+    }
+
+    const list = Array.isArray(CONTENT.layout) ? CONTENT.layout : layoutDefault();
+    if (CONTENT.layout !== undefined && !Array.isArray(CONTENT.layout)) warn('layout 应为数组（板块列表），已使用默认版面');
+    list.forEach((n) => renderNode(n, rootEl));
+  }
+
   /* ---------- State ---------- */
   const state = {
     tab: 'all',
@@ -2459,6 +2550,7 @@
 
   /* ---------- Init ---------- */
   function init() {
+    applyLayout();
     applyTheme();
     applySite();
     renderHero();
