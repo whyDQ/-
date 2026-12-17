@@ -6,6 +6,12 @@
 > 令牌（PAT）只在本机/服务器本地使用，不要发给任何人。
 > 下面步骤里遇到 `TOKEN` 就替换成你自己的令牌。
 
+> **当前线上状态（2026-12-17 已生效）**
+> - `https://boosbiz.com/` 与 `https://www.boosbiz.com/` 已通过旧站同一个 Caddy 提供（按域名分流，目录 `/opt/boosbiz-com` 以只读挂载进 caddy 容器 `/srv/boosbiz-com`）
+> - 旧站 `https://yijnsim.com/` 不受影响
+> - 临时用的 nginx(8080) 已停用；腾讯云防火墙里的 8080 规则可以删除
+> - 以后更新：本机 `git push` → 服务器 `cd /opt/boosbiz-com && sudo git pull` 即生效（Caddy 直接读该目录）
+
 ---
 
 ## 一、先在 GitHub 准备
