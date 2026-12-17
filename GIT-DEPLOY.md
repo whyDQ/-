@@ -23,17 +23,18 @@
 
 ## 二、本机把代码推上去（Mac 终端）
 
+**不要在命令里写令牌**（容易在截图、终端历史里泄露）。让 Git 自己弹提示输入：
+
 ```bash
 cd "/Users/qq/WorkBuddy AI/2026-12-17-12-51-55"
-git push -u https://<你的GitHub用户名>:<TOKEN>@github.com/whyDQ/-.git main
+git push -u origin main
 ```
 
-把 `<你的GitHub用户名>` 换成 `whyDQ`，`<TOKEN>` 换成你自己的令牌。
-首次推送成功后，以后可以直接：
+- `Username for 'https://github.com':` → 输入 `whyDQ`
+- `Password for 'https://whyDQ@github.com':` → **粘贴令牌后回车**（输入时屏幕不显示字符，正常）
 
-```bash
-git push
-```
+首次推送成功后，以后直接 `git push` 即可。
+> 若提示输入密码，输入令牌（不是 GitHub 登录密码）。
 
 > 如果仓库里已有别人建的初始提交（README 等），需要先拉一次：
 > `git pull --rebase origin main` 再 `git push`。
@@ -44,16 +45,17 @@ git push
 
 ## 三、服务器拉代码并发布（黑窗口）
 
-服务器首次拉：
+服务器首次拉（先确保目录为空）：
 ```bash
-cd /opt
-sudo git clone https://<TOKEN>@github.com/whyDQ/-.git boosbiz-com
+sudo rm -rf /opt/boosbiz-com
+sudo mkdir -p /opt
+sudo git clone https://github.com/whyDQ/-.git /opt/boosbiz-com
 ```
 
-把站点文件链接到 Nginx 目录（或直接用仓库目录当 root）：
+- `Username for 'https://github.com':` → 输入 `whyDQ`
+- `Password for 'https://whyDQ@github.com':` → **粘贴令牌后回车**（不显示字符，正常）
 
-- 方案：Nginx 的 `root` 改成 `/opt/boosbiz-com`（仓库克隆下来的就是这个目录），
-  仓库根目录同时含有 `index.html`、`content.js`、`script.js`、`styles.css`、`assets/`。
+Nginx 的 `root` 直接用仓库目录 `/opt/boosbiz-com`（里面就有 `index.html`、`content.js`、`script.js`、`styles.css`、`assets/`）。
 
 配 Nginx（只监听 8080，不碰旧站 Caddy）：
 ```bash
