@@ -15,3 +15,4 @@ wipe-yijnsim.sh
 # 服务器端脚本（由部署脚本写入服务器，不入站点仓库）
 editor-api-server.py
 setup-yijnsim-editor.sh
+fix-yijnsim-login.sh
