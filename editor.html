@@ -1964,38 +1964,38 @@
     }
   }
 
-  /* ---- 在线模式：保存到服务器（yijnsim.com 在线编辑器） ---- */
+  /* ---- 在线模式：保存到服务器（yijnsim.com 在线编辑器，登录态用 HttpOnly Cookie） ---- */
   function enableRemoteMode() {
     remoteMode = true;
     const btn = $('#btnSave');
     if (btn) btn.textContent = '保存到服务器';
+    const actions = document.querySelector('.top-actions');
+    if (actions && !document.getElementById('btnLogout')) {
+      const out = el('button', 'btn ghost', '退出登录');
+      out.type = 'button';
+      out.id = 'btnLogout';
+      out.addEventListener('click', async () => {
+        try { await fetch('/api/logout', { method: 'POST' }); } catch (e) { /* 忽略 */ }
+        location.reload();
+      });
+      actions.insertBefore(out, actions.firstChild);
+    }
   }
 
   async function saveToServer(text) {
-    const tryPost = (pw) => fetch('/api/save', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
-      body: JSON.stringify({ content: text })
-    });
-    let pw = '';
-    try { pw = localStorage.getItem('orange-admin-pw') || ''; } catch (e) { pw = ''; }
-    if (!pw) {
-      pw = prompt('请输入保存密码（第一次需要，之后会记住）：');
-      if (!pw) return false;
-    }
     try {
-      let res = await tryPost(pw);
-      if (res.status === 401) {
-        try { localStorage.removeItem('orange-admin-pw'); } catch (e) { /* 忽略 */ }
-        const pw2 = prompt('密码不正确，请重新输入：');
-        if (!pw2) { toast('密码不正确，没有保存', 'err'); return false; }
-        res = await tryPost(pw2);
-        if (res.status === 401) { toast('密码不正确，没有保存', 'err'); return false; }
-        pw = pw2;
-      }
+      const res = await fetch('/api/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content: text })
+      });
       const j = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        toast('登录已过期：请刷新页面重新输入密码', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return false;
+      }
       if (res.ok && j.ok) {
-        try { localStorage.setItem('orange-admin-pw', pw); } catch (e) { /* 忽略 */ }
         toast('已保存到服务器（' + (j.savedAt || '') + '），刷新 boosbiz.com 即可看到', 'ok');
         return true;
       }
