@@ -545,17 +545,22 @@
     const arr = obj[key] = Array.isArray(obj[key]) ? obj[key] : [];
     const box = el('div', 'list-edit');
     const rows = el('div', 'list-rows');
-    arr.forEach((v, i) => {
-      const row = el('div', 'list-row');
-      const inp = el('input', 'input');
-      inp.value = v === undefined || v === null ? '' : v;
-      if (opts.placeholder) inp.placeholder = opts.placeholder;
-      inp.addEventListener('input', () => { arr[i] = inp.value; touch(); });
-      row.append(inp, iconBtn('✕', '删除这一项', () => { arr.splice(i, 1); touch(); renderTab(); }));
-      rows.append(row);
-    });
+    /* 只重画这个列表本身（不整页 renderTab），避免页面滚动条跳回顶部、卡片折叠状态丢失 */
+    const draw = () => {
+      rows.innerHTML = '';
+      arr.forEach((v, i) => {
+        const row = el('div', 'list-row');
+        const inp = el('input', 'input');
+        inp.value = v === undefined || v === null ? '' : v;
+        if (opts.placeholder) inp.placeholder = opts.placeholder;
+        inp.addEventListener('input', () => { arr[i] = inp.value; touch(); });
+        row.append(inp, iconBtn('✕', '删除这一项', () => { arr.splice(i, 1); touch(); draw(); }));
+        rows.append(row);
+      });
+    };
+    draw();
     box.append(rows);
-    box.append(actionBtn('＋ 添加' + (opts.itemName || '一项'), 'ghost small', () => { arr.push(''); touch(); renderTab(); }));
+    box.append(actionBtn('＋ 添加' + (opts.itemName || '一项'), 'ghost small', () => { arr.push(''); touch(); draw(); }));
     return box;
   }
 
@@ -564,18 +569,23 @@
     const arr = obj[key] = Array.isArray(obj[key]) ? obj[key] : [];
     const box = el('div', 'list-edit');
     const rows = el('div', 'list-rows');
-    arr.forEach((pair, i) => {
-      if (!Array.isArray(pair)) pair = arr[i] = [String(pair || ''), ''];
-      const row = el('div', 'pair-row');
-      const a = el('input', 'input'); a.value = pair[0] || ''; a.placeholder = opts.ph0 || '阶段名称';
-      const b = el('input', 'input'); b.value = pair[1] || ''; b.placeholder = opts.ph1 || '说明';
-      a.addEventListener('input', () => { arr[i][0] = a.value; touch(); });
-      b.addEventListener('input', () => { arr[i][1] = b.value; touch(); });
-      row.append(a, b, iconBtn('✕', '删除这一行', () => { arr.splice(i, 1); touch(); renderTab(); }));
-      rows.append(row);
-    });
+    /* 同上：局部重画，点击「添加一个阶段」后停在当前位置 */
+    const draw = () => {
+      rows.innerHTML = '';
+      arr.forEach((pair, i) => {
+        if (!Array.isArray(pair)) pair = arr[i] = [String(pair || ''), ''];
+        const row = el('div', 'pair-row');
+        const a = el('input', 'input'); a.value = pair[0] || ''; a.placeholder = opts.ph0 || '阶段名称';
+        const b = el('input', 'input'); b.value = pair[1] || ''; b.placeholder = opts.ph1 || '说明';
+        a.addEventListener('input', () => { arr[i][0] = a.value; touch(); });
+        b.addEventListener('input', () => { arr[i][1] = b.value; touch(); });
+        row.append(a, b, iconBtn('✕', '删除这一行', () => { arr.splice(i, 1); touch(); draw(); }));
+        rows.append(row);
+      });
+    };
+    draw();
     box.append(rows);
-    box.append(actionBtn('＋ 添加' + (opts.itemName || '一行'), 'ghost small', () => { arr.push(['', '']); touch(); renderTab(); }));
+    box.append(actionBtn('＋ 添加' + (opts.itemName || '一行'), 'ghost small', () => { arr.push(['', '']); touch(); draw(); }));
     return box;
   }
 
@@ -1836,6 +1846,17 @@
   };
 
   function renderTab() {
+    /* 重建前：记下滚动位置和每张卡片的展开/折叠状态，重建后还原，防止页面“跳回顶部” */
+    const prevScroll = window.scrollY || window.pageYOffset || 0;
+    const expanded = new Set();
+    const scope = document.querySelector('.layout') || document;
+    scope.querySelectorAll('.cards > .card').forEach((card) => {
+      if (!card.classList.contains('is-collapsed')) {
+        const nm = (card.querySelector('.card-name') || {}).textContent || '';
+        expanded.add(nm);
+      }
+    });
+
     panelEl.innerHTML = '';
     const def = TABS.find((t) => t.id === currentTab) || TABS[0];
     const head = el('div', 'tab-head');
@@ -1845,6 +1866,14 @@
     if (builders[currentTab]) builders[currentTab](panelEl);
     renderTabs();
     updateStatus();
+
+    if (expanded.size) {
+      (document.querySelector('.layout') || document).querySelectorAll('.cards > .card').forEach((card) => {
+        const nm = (card.querySelector('.card-name') || {}).textContent || '';
+        if (expanded.has(nm)) card.classList.remove('is-collapsed');
+      });
+    }
+    if (prevScroll) window.scrollTo(0, prevScroll);
   }
 
   /* =========================================================
