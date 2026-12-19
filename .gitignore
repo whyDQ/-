@@ -7,9 +7,11 @@ deploy-boosbiz.sh
 
 # 本地文档 / 工具（不随站点发布到公网）
 *.md
-editor.html
 caddy-integrate.sh
 content.backup-*.js
 
 # 一次性服务器脚本（不入库）
 wipe-yijnsim.sh
+# 服务器端脚本（由部署脚本写入服务器，不入站点仓库）
+editor-api-server.py
+setup-yijnsim-editor.sh

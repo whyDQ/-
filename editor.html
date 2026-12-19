@@ -1,0 +1,2069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>橙赛 · 内容编辑器（本地工具）</title>
+<style>
+  :root{
+    --orange:#FF6B00; --orange-600:#E85F00; --orange-50:#FFF3E9; --orange-100:#FFE4CC;
+    --ink:#14161A; --muted:#667085; --muted-2:#98A1AE; --line:#E6E9EF; --bg:#F5F7FA; --ok:#13855b; --err:#D92D20; --warn:#B54708;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","HarmonyOS Sans SC","Microsoft YaHei",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:14px; line-height:1.5;
+  }
+  button{font-family:inherit}
+  /* 顶栏 */
+  .topbar{
+    position:sticky; top:0; z-index:50; height:60px; display:flex; align-items:center; gap:14px;
+    padding:0 20px; background:#fff; border-bottom:1px solid var(--line);
+  }
+  .brand{display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px; white-space:nowrap}
+  .brand-mark{width:30px; height:30px; border-radius:9px; background:linear-gradient(135deg,#FF8A2B,#F25A00); color:#fff; display:flex; align-items:center; justify-content:center; font-weight:800}
+  .brand small{font-weight:500; color:var(--muted); font-size:12px; margin-left:2px}
+  .status{font-size:12px; color:var(--muted); padding:4px 10px; border-radius:99px; background:var(--bg); white-space:nowrap}
+  .status.dirty{background:var(--orange-50); color:var(--orange-600); font-weight:600}
+  .top-actions{margin-left:auto; display:flex; gap:8px; align-items:center}
+  .btn{appearance:none; border:1px solid var(--line); background:#fff; color:var(--ink); border-radius:10px; padding:8px 14px; font-size:13px; font-weight:600; cursor:pointer; white-space:nowrap; transition:background .15s,border-color .15s,transform .05s}
+  .btn:hover{background:#F8FAFC}
+  .btn:active{transform:translateY(1px)}
+  .btn.primary{background:var(--orange); border-color:var(--orange); color:#fff}
+  .btn.primary:hover{background:var(--orange-600); border-color:var(--orange-600)}
+  .btn.ghost{background:#fff}
+  .btn.small{padding:6px 11px; font-size:12px; border-radius:8px}
+  .icon-btn{width:28px; height:28px; display:inline-flex; align-items:center; justify-content:center; border:1px solid var(--line); background:#fff; border-radius:8px; cursor:pointer; font-size:13px; color:var(--muted); line-height:1}
+  .icon-btn:hover{background:var(--orange-50); border-color:var(--orange-100); color:var(--orange-600)}
+  .icon-btn:disabled{opacity:.35; cursor:not-allowed}
+  /* 布局 */
+  .layout{display:flex; align-items:flex-start; max-width:1500px; margin:0 auto; padding:18px 20px 80px; gap:18px}
+  .sidebar{position:sticky; top:78px; width:210px; flex:none; background:#fff; border:1px solid var(--line); border-radius:16px; padding:8px; display:flex; flex-direction:column; gap:2px}
+  .tab{display:flex; align-items:center; gap:8px; padding:9px 10px; border:0; background:transparent; border-radius:10px; cursor:pointer; font-size:13px; color:#344054; text-align:left; font-weight:600}
+  .tab:hover{background:var(--bg)}
+  .tab.active{background:var(--orange-50); color:var(--orange-600)}
+  .tab-icon{width:18px; text-align:center}
+  .tab-label{flex:1}
+  .tab-count{font-size:11px; background:var(--bg); color:var(--muted); padding:1px 7px; border-radius:99px; font-weight:700}
+  .tab.active .tab-count{background:#fff; color:var(--orange-600)}
+  .main{flex:1; min-width:0}
+  .tab-head{margin:2px 2px 14px}
+  .tab-title{margin:0 0 4px; font-size:22px; letter-spacing:-.2px}
+  .tab-desc{margin:0; color:var(--muted); font-size:13px}
+  .tab-hint{margin:-4px 2px 12px; color:var(--muted); font-size:12.5px}
+  .tab-note{margin:8px 0 0; font-size:12px; color:var(--orange-600); background:var(--orange-50); display:inline-block; padding:5px 10px; border-radius:8px}
+  .sec-title{margin:22px 2px 10px; font-size:15px}
+  /* 卡片 */
+  .cards{display:flex; flex-direction:column; gap:10px}
+  .list-toolbar{display:flex; gap:8px; align-items:center; margin-bottom:2px}
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; box-shadow:0 1px 2px rgba(16,24,40,.03); overflow:hidden}
+  .card-head{display:flex; align-items:center; gap:10px; padding:10px 12px; cursor:pointer; user-select:none}
+  .card-head:hover{background:#FAFBFC}
+  .card-head-left{display:flex; align-items:center; gap:8px; min-width:0; flex:1}
+  .chev{color:var(--muted-2); font-size:11px; transition:transform .15s; flex:none}
+  .card:not(.is-collapsed) .chev{transform:rotate(90deg)}
+  .card-num{flex:none; width:24px; height:24px; border-radius:7px; background:var(--orange-50); color:var(--orange-600); font-size:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center}
+  .card-name{font-weight:700; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .badge{flex:none; font-size:11px; font-weight:700; color:var(--orange-600); background:var(--orange-50); border:1px solid var(--orange-100); padding:1px 8px; border-radius:99px; white-space:nowrap}
+  .card-acts{display:flex; gap:5px; flex:none}
+  .card-body{padding:2px 14px 16px; border-top:1px dashed var(--line)}
+  .card.is-collapsed .card-body{display:none}
+  /* 表单 */
+  .form-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 16px; margin-top:12px}
+  .field{min-width:0}
+  .field--full{grid-column:1/-1}
+  .field-label{font-size:12px; font-weight:700; color:#475467; margin-bottom:5px}
+  .field-hint{font-size:11.5px; color:var(--muted-2); margin-top:5px; line-height:1.5}
+  .input{width:100%; border:1px solid var(--line); border-radius:9px; padding:8px 10px; font:inherit; font-size:13px; background:#fff; color:var(--ink)}
+  .input:focus{outline:none; border-color:var(--orange); box-shadow:0 0 0 3px rgba(255,107,0,.12)}
+  textarea.input{resize:vertical; line-height:1.6; min-height:56px}
+  select.input{height:36px}
+  .check{display:inline-flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; user-select:none; padding-top:4px}
+  .check input{width:16px; height:16px; accent-color:var(--orange)}
+  .check-grid{display:flex; flex-wrap:wrap; gap:6px 16px; padding-top:2px}
+  .list-edit{display:flex; flex-direction:column; gap:6px}
+  .list-rows{display:flex; flex-direction:column; gap:6px}
+  .list-row{display:flex; gap:6px; align-items:center}
+  .pair-row{display:flex; gap:6px; align-items:center}
+  .pair-row .input{flex:1}
+  .date-row{display:flex; align-items:center; gap:8px}
+  .date-row .input{max-width:180px}
+  .unit{font-size:12px; color:var(--muted)}
+  .seg{display:inline-flex; background:var(--bg); border-radius:9px; padding:3px; gap:2px; margin-bottom:7px}
+  .seg-btn{border:0; background:transparent; border-radius:7px; padding:4px 10px; font-size:12px; font-weight:600; color:var(--muted); cursor:pointer}
+  .seg-btn.active{background:#fff; color:var(--orange-600); box-shadow:0 1px 2px rgba(16,24,40,.08)}
+  .img-ctl{display:flex; align-items:center; gap:10px}
+  .img-thumb{width:64px; height:40px; object-fit:cover; border-radius:7px; border:1px solid var(--line); background:var(--bg); flex:none}
+  .img-ctl .input{flex:1}
+  /* 校验面板 */
+  .issues{background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:14px}
+  .issues.err{border-color:#FECDCA; background:#FFFBF9}
+  .issues-head{display:flex; align-items:center; gap:10px; font-weight:700; font-size:13px; margin-bottom:6px}
+  .issues-head .sp{flex:1}
+  .issues ul{margin:0; padding-left:18px; display:flex; flex-direction:column; gap:5px}
+  .issues li{font-size:12.5px; line-height:1.55}
+  .issues li.err{color:var(--err)}
+  .issues li.warn{color:var(--warn)}
+  .issues li.ok{list-style:none; color:var(--ok); margin-left:-18px}
+  /* 提示条 */
+  .toast-wrap{position:fixed; right:20px; bottom:20px; display:flex; flex-direction:column; gap:8px; z-index:99}
+  .toast{background:#111318; color:#fff; padding:10px 16px; border-radius:11px; font-size:13px; box-shadow:0 8px 24px rgba(16,24,40,.22); max-width:340px; animation:toastIn .2s ease}
+  .toast.ok{background:#0e6b47}
+  .toast.err{background:#B42318}
+  @keyframes toastIn{from{opacity:0; transform:translateY(6px)}to{opacity:1; transform:none}}
+  .fatal{background:#fff; border:1px solid #FECDCA; color:#B42318; border-radius:14px; padding:22px; font-size:14px; line-height:1.8}
+  .fatal code{background:#FEF3F2; padding:2px 6px; border-radius:6px}
+  .color-ctl{display:flex; align-items:center; gap:8px}
+  .color-pick{width:38px; height:36px; padding:0; border:1px solid var(--line); border-radius:9px; background:#fff; cursor:pointer; flex:none}
+  .color-pick::-webkit-color-swatch-wrapper{padding:3px}
+  .color-pick::-webkit-color-swatch{border:0; border-radius:6px}
+  .color-text{flex:1; min-width:90px; font-family:ui-monospace,Menlo,monospace; font-size:12.5px}
+  .range-row{display:flex; align-items:center; gap:10px}
+  .range{flex:1; accent-color:var(--orange)}
+  .range-val{font-size:12px; color:var(--muted); min-width:78px; text-align:right; font-variant-numeric:tabular-nums}
+  .field-hint.inline{margin:0 0 0 6px}
+  .card-head .card-name + .field-hint.inline{flex:none}
+  .theme-foot{margin-top:18px; display:flex; gap:10px}
+  .lyr-toolbar{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px}
+  .lyr-clip{display:flex; align-items:center; gap:10px; background:var(--orange-50); color:var(--orange-700); border:1px solid var(--orange-100); border-radius:10px; padding:8px 12px; font-size:12.5px; margin-bottom:10px}
+  .lyr-tree{background:#fff; border:1px solid var(--line); border-radius:14px; padding:6px; display:flex; flex-direction:column; gap:3px}
+  .lyr-node{display:flex; flex-direction:column}
+  .lyr-row{display:flex; align-items:center; gap:6px; padding:6px 8px; border-radius:9px; cursor:pointer; min-height:38px}
+  .lyr-row:hover{background:#FAFBFC}
+  .lyr-row.is-open{background:var(--orange-50)}
+  .lyr-row.is-cut{opacity:.42}
+  .lyr-chev{width:20px; height:20px; flex:none; border:0; background:transparent; color:var(--muted); cursor:pointer; font-size:12px; padding:0; display:inline-flex; align-items:center; justify-content:center}
+  .lyr-chev.is-dot{color:var(--muted-2); cursor:default}
+  .lyr-num{flex:none; width:22px; height:22px; border-radius:6px; background:var(--bg); color:var(--muted); font-size:11px; font-weight:800; display:inline-flex; align-items:center; justify-content:center}
+  .lyr-name{font-weight:700; font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; max-width:42vw}
+  .lyr-badges{display:flex; gap:5px; flex:none}
+  .badge--plain{color:var(--muted); background:var(--bg); border-color:var(--line)}
+  .badge--folder{color:#1D4ED8; background:#EEF4FF; border-color:#D6E4FF}
+  .badge--off{color:var(--muted-2); background:#fff; border-color:var(--line)}
+  .badge--warn{color:#B54708; background:#FFF7E6; border-color:#FFE4B5}
+  .lyr-acts{margin-left:auto; display:flex; gap:4px; flex:none; flex-wrap:wrap; justify-content:flex-end}
+  .lyr-btn{height:26px; min-width:26px; padding:0 6px; border:1px solid var(--line); background:#fff; border-radius:7px; font-size:12px; color:var(--muted); cursor:pointer; line-height:1}
+  .lyr-btn:hover{background:var(--orange-50); border-color:var(--orange-100); color:var(--orange-600)}
+  .lyr-btn:disabled{opacity:.32; cursor:not-allowed}
+  .lyr-btn.is-text{padding:0 9px; font-weight:600}
+  .lyr-children{margin-left:20px; padding-left:8px; border-left:1px dashed var(--line); display:flex; flex-direction:column; gap:3px; margin-top:2px; margin-bottom:2px}
+  .lyr-props{margin:2px 6px 8px 30px; padding:10px 12px 4px; border:1px dashed var(--line); border-radius:10px; background:#FCFCFD}
+  .lyr-props .form-grid{margin-top:4px}
+  .lyr-empty{padding:10px 8px; color:var(--muted-2); font-size:12px}
+  .lyr-builtin{display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:6px 0 10px}
+  @media (max-width: 900px){
+    .layout{flex-direction:column; padding:12px 12px 80px}
+    .sidebar{position:static; width:100%; flex-direction:row; overflow-x:auto; padding:6px}
+    .tab{flex:none; padding:8px 10px}
+    .tab-count{display:none}
+    .form-grid{grid-template-columns:1fr}
+    .topbar{height:auto; min-height:60px; flex-wrap:wrap; padding:10px 14px}
+    .status{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="brand-mark">橙</span>
+    <span>内容编辑器 <small>本地工具 · 改完保存即可</small></span>
+  </div>
+  <span class="status" id="status">已加载 content.js</span>
+  <div class="top-actions">
+    <button type="button" class="btn ghost" id="btnCheck">检查内容</button>
+    <button type="button" class="btn ghost" id="btnPreview">打开首页预览</button>
+    <button type="button" class="btn primary" id="btnSave">保存到 content.js</button>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="tabs" aria-label="内容分区"></nav>
+  <main class="main">
+    <div id="issues" hidden></div>
+    <div id="panel"></div>
+  </main>
+</div>
+
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<datalist id="icon-list">
+  <option value="search"><option value="plus"><option value="arrow-right"><option value="arrow-up-right">
+  <option value="calendar"><option value="clock"><option value="pin"><option value="monitor">
+  <option value="layers"><option value="building"><option value="users"><option value="trophy">
+  <option value="flame"><option value="bell"><option value="check"><option value="close">
+  <option value="menu"><option value="send"><option value="sparkles"><option value="book">
+  <option value="briefcase"><option value="code"><option value="palette"><option value="cpu">
+  <option value="sigma"><option value="flag"><option value="rocket"><option value="grid">
+  <option value="coin"><option value="eye"><option value="share"><option value="phone">
+  <option value="mail"><option value="shield"><option value="user"><option value="edit">
+  <option value="wechat"><option value="arrow-up"><option value="medal"><option value="target">
+  <option value="graduation"><option value="link">
+</datalist>
+<datalist id="font-presets">
+  <option value="'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif">
+  <option value="'Noto Sans SC', 'Source Han Sans SC', 'PingFang SC', sans-serif">
+  <option value="'Songti SC', 'SimSun', 'Noto Serif SC', serif">
+  <option value="'Kaiti SC', 'KaiTi', 'STKaiti', serif">
+  <option value="'Georgia', 'Times New Roman', serif">
+</datalist>
+
+<script src="content.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     0. 基础工具
+     ========================================================= */
+  const $ = (sel, root) => (root || document).querySelector(sel);
+  const pad = (n) => String(n).padStart(2, '0');
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const el = (tag, cls, text) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined && text !== null) n.textContent = text;
+    return n;
+  };
+  const stripTags = (s) => String(s || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  const fmtDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const dateAfter = (days) => { const d = new Date(); d.setDate(d.getDate() + days); return fmtDate(d); };
+
+  const SRC = window.SITE_CONTENT;
+  const panelEl = $('#panel');
+  const tabsEl = $('#tabs');
+  const issuesEl = $('#issues');
+  const statusEl = $('#status');
+  const toastWrap = $('#toasts');
+
+  if (!SRC || typeof SRC !== 'object') {
+    panelEl.innerHTML = '<div class="fatal"><strong>content.js 没有加载成功</strong><br>请确认这个 <code>editor.html</code> 和 <code>content.js</code> 放在同一个文件夹里，' +
+      '并且 <code>content.js</code> 没有语法错误（缺逗号、引号没闭合等）。<br>可以先手动改回 <code>content.js</code>，或参考 <code>content.template.js</code> 恢复。</div>';
+    return;
+  }
+
+  let data = clone(SRC);
+  let lastSavedJSON = JSON.stringify(data);
+  let currentTab = 'competitions';
+  let remoteMode = false; // 部署在服务器（yijnsim.com）时，保存改为写服务器接口
+
+  const dirty = () => JSON.stringify(data) !== lastSavedJSON;
+  function touch() { updateStatus(); }
+
+  function updateStatus() {
+    const isDirty = dirty();
+    statusEl.textContent = isDirty ? '● 有未保存的修改' : '已保存 · 无修改';
+    statusEl.classList.toggle('dirty', isDirty);
+  }
+
+  function toast(msg, type) {
+    const t = el('div', 'toast' + (type ? ' ' + type : ''), msg);
+    toastWrap.appendChild(t);
+    setTimeout(() => { t.style.opacity = '0'; t.style.transition = 'opacity .25s'; setTimeout(() => t.remove(), 300); }, 2600);
+  }
+
+  /* =========================================================
+     1. 序列化 & 校验
+     ========================================================= */
+  function nowText() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function nowStamp() {
+    const d = new Date();
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+  }
+
+  function serialize(obj, note) {
+    const body = JSON.stringify(obj, null, 2).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+    return [
+      '/* =============================================================',
+      '   橙赛 ORANGE CAMPUS · 内容模板（content.js）',
+      '   -------------------------------------------------------------',
+      '   由可视化编辑器 editor.html 生成（' + (note || nowText()) + '）。',
+      '   也可以继续用编辑器修改，或手动编辑本文件后刷新 index.html。',
+      '   字段详解见 CONTENT-GUIDE.md；空白模板见 content.template.js。',
+      '   ============================================================= */',
+      'window.SITE_CONTENT = ' + body + ';',
+      ''
+    ].join('\n');
+  }
+
+  function isValidDateStr(s) {
+    if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const [y, m, d] = s.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+  }
+
+  function validate() {
+    const out = [];
+    const err = (m) => out.push({ level: 'error', msg: m });
+    const warn = (m) => out.push({ level: 'warn', msg: m });
+    const d = data;
+
+    /* categories */
+    const catKeys = [];
+    if (!Array.isArray(d.categories) || !d.categories.length) {
+      err('categories 至少要保留 1 个赛道');
+    } else {
+      d.categories.forEach((c, i) => {
+        const key = String((c && c.key) || '').trim();
+        if (!key) { err(`第 ${i + 1} 个赛道缺少 key`); return; }
+        if (key === 'all') { err('赛道的 key 不能是 all（这是保留值）'); return; }
+        if (catKeys.includes(key)) { err(`赛道 key「${key}」重复了`); return; }
+        catKeys.push(key);
+        if (!String((c && c.label) || '').trim()) warn(`赛道「${key}」还没填显示名称`);
+      });
+    }
+
+    /* competitions */
+    const compIds = [];
+    const comps = Array.isArray(d.competitions) ? d.competitions : [];
+    if (!comps.length) err('competitions 是空的，页面将没有任何竞赛卡片');
+    comps.forEach((c, i) => {
+      const n = i + 1;
+      const title = String((c && c.title) || '').trim() || `第 ${n} 条`;
+      const id = String((c && c.id) || '').trim();
+      if (!id) err(`第 ${n} 条竞赛（${title}）缺少 id`);
+      else if (compIds.includes(id)) err(`第 ${n} 条竞赛的 id「${id}」重复了`);
+      else compIds.push(id);
+      if (!String((c && c.title) || '').trim()) err(`第 ${n} 条竞赛缺少名称（title）`);
+      if (!String((c && c.organizer) || '').trim()) warn(`竞赛「${title}」还没填主办方`);
+      if (!catKeys.includes(c && c.catKey)) err(`竞赛「${title}」的主赛道 catKey「${(c && c.catKey) || ''}」不在赛道列表里`);
+      if (!['线上', '线下', '线上线下'].includes(c && c.mode)) err(`竞赛「${title}」的参赛形式应是：线上 / 线下 / 线上线下`);
+      if (Array.isArray(c && c.categories)) {
+        c.categories.forEach((k) => { if (!catKeys.includes(k)) warn(`竞赛「${title}」的适用赛道里有未知的「${k}」`); });
+      }
+      const hasDl = c && typeof c.deadline === 'string' && c.deadline.trim();
+      const hasDays = c && c.deadlineInDays !== undefined && c.deadlineInDays !== null && c.deadlineInDays !== '';
+      if (hasDl) { if (!isValidDateStr(c.deadline)) err(`竞赛「${title}」的截止日期「${c.deadline}」格式不对，应为 YYYY-MM-DD`); }
+      else if (!hasDays) err(`竞赛「${title}」既没有固定截止日期，也没有相对天数`);
+      if (c && typeof c.opened === 'string' && c.opened.trim() && !isValidDateStr(c.opened)) {
+        err(`竞赛「${title}」的报名开始日期「${c.opened}」格式不对，应为 YYYY-MM-DD`);
+      }
+      if (c && c.fee !== undefined && !(Number(c.fee) >= 0)) warn(`竞赛「${title}」的报名费不是有效数字`);
+    });
+    if (comps.length && !comps.some((c) => c && c.featured)) warn('没有任何竞赛设为「首页精选」，默认会把前 8 场当成精选展示');
+
+    /* hero */
+    const hero = d.hero || {};
+    (Array.isArray(hero.slides) ? hero.slides : []).forEach((s, i) => {
+      if (s && s.compId && !compIds.includes(s.compId)) warn(`轮播第 ${i + 1} 帧的 compId「${s.compId}」不在竞赛列表里`);
+      if (s && !String(s.image || '').trim()) warn(`轮播第 ${i + 1} 帧还没填背景图`);
+    });
+    (Array.isArray(hero.news) ? hero.news : []).forEach((nw, i) => {
+      if (nw && nw.comp && !compIds.includes(nw.comp)) warn(`快讯第 ${i + 1} 条的 comp「${nw.comp}」不在竞赛列表里`);
+    });
+
+    /* guides & articles */
+    const articles = d.articles && typeof d.articles === 'object' ? d.articles : {};
+    const artKeys = Object.keys(articles);
+    if (!artKeys.length) warn('articles 里还没有文章');
+    const guides = d.guides || {};
+    if (guides.feature && !artKeys.includes(guides.feature)) err(`干货大卡片引用的文章「${guides.feature}」不存在`);
+    (Array.isArray(guides.list) ? guides.list : []).forEach((k) => {
+      if (!artKeys.includes(k)) err(`干货小卡片引用的文章「${k}」不存在`);
+    });
+    artKeys.forEach((k) => {
+      const a = articles[k] || {};
+      if (!String(a.title || '').trim()) warn(`文章「${k}」还没填标题`);
+      if (!String(a.body || '').trim()) warn(`文章「${k}」正文是空的`);
+    });
+
+    /* ranking */
+    (Array.isArray(d.ranking) ? d.ranking : []).forEach((r, i) => {
+      if (!r || !String(r.name || '').trim()) warn(`榜单第 ${i + 1} 行还没填学校名称`);
+      if (r && (Number(r.score) < 0 || Number(r.score) > 100)) warn(`榜单「${(r && r.name) || i + 1}」的分数建议在 0–100 之间`);
+    });
+
+    /* teams */
+    const teamIds = [];
+    (Array.isArray(d.teams) ? d.teams : []).forEach((t, i) => {
+      const id = String((t && t.id) || '').trim();
+      if (!id) err(`组队第 ${i + 1} 条缺少 id`);
+      else if (teamIds.includes(id)) err(`组队里 id「${id}」重复了`);
+      else teamIds.push(id);
+      if (!String((t && t.project) || '').trim()) warn(`组队第 ${i + 1} 条还没填项目/需求标题`);
+    });
+
+    /* footer */
+    const footer = d.footer || {};
+    if (footer.contactEmail && !/@/.test(footer.contactEmail)) warn('页脚的联系邮箱看起来不像有效邮箱');
+
+    /* theme */
+    const theme = d.theme || {};
+    [['primary', '主色'], ['ink', '标题文字色'], ['text', '正文文字色'], ['muted', '次要文字色'], ['pageBg', '页面背景色'], ['footerBg', '页脚背景色']].forEach(([k, label]) => {
+      const v = theme[k];
+      if (v !== undefined && v !== '' && !/^#[0-9a-fA-F]{6}$/.test(String(v))) warn(`外观：${label}（${k}）「${v}」不是 #RRGGBB 颜色`);
+    });
+    const ovs = theme.overrides || {};
+    Object.keys(ovs).forEach((k) => {
+      const o = ovs[k] || {};
+      ['color', 'background'].forEach((p) => {
+        if (o[p] && !/^#[0-9a-fA-F]{6}$/.test(String(o[p]))) warn(`外观：${k}.${p}「${o[p]}」不是 #RRGGBB 颜色`);
+      });
+    });
+
+    /* layout */
+    if (d.layout !== undefined) {
+      if (!Array.isArray(d.layout)) {
+        warn('版面 layout 应该是一个数组（板块列表）');
+      } else {
+        const ids = new Set();
+        const seenBuiltin = new Set();
+        const walkLayout = (nodes) => {
+          (Array.isArray(nodes) ? nodes : []).forEach((n) => {
+            if (!n || typeof n !== 'object') { warn('版面容里有格式不对的板块，已忽略'); return; }
+            if (n.id) { if (ids.has(n.id)) warn(`版面里板块 id「${n.id}」重复了，请删除重复板块或换一个`); ids.add(n.id); }
+            if (n.type === 'group') { walkLayout(n.children); return; }
+            if (n.type === 'custom') {
+              if (!n.props || !String(n.props.html || '').trim()) warn(`自定义板块「${n.name || n.id || '未命名'}」还没填内容`);
+              return;
+            }
+            if (BUILTIN_META[n.type]) {
+              if (seenBuiltin.has(n.type)) warn(`内置板块「${BUILTIN_META[n.type].name}」出现了多次，页面只显示第一个`);
+              seenBuiltin.add(n.type);
+            } else {
+              warn(`版面里有无法识别的板块类型「${n.type}」`);
+            }
+          });
+        };
+        walkLayout(d.layout);
+      }
+    }
+
+    return out;
+  }
+
+  /* =========================================================
+     2. 表单控件
+     ========================================================= */
+  function fieldBox(label, control, opts) {
+    opts = opts || {};
+    const f = el('div', 'field' + (opts.full ? ' field--full' : ''));
+    f.append(el('div', 'field-label', label));
+    f.append(control);
+    if (opts.hint) f.append(el('div', 'field-hint', opts.hint));
+    return f;
+  }
+
+  function formGrid(nodes) {
+    const g = el('div', 'form-grid');
+    nodes.forEach((n) => { if (n) g.append(n); });
+    return g;
+  }
+
+  function textControl(obj, key, opts) {
+    opts = opts || {};
+    const node = document.createElement(opts.multiline ? 'textarea' : 'input');
+    node.className = 'input' + (opts.multiline ? ' textarea' : '');
+    if (opts.multiline) node.rows = opts.rows || 3;
+    else node.type = opts.type || 'text';
+    if (opts.placeholder) node.placeholder = opts.placeholder;
+    if (opts.list) node.setAttribute('list', opts.list);
+    if (opts.min !== undefined) node.min = opts.min;
+    const cur = obj[key];
+    node.value = (cur === undefined || cur === null) ? '' : cur;
+    node.addEventListener('input', () => {
+      if (opts.number) obj[key] = node.value === '' ? 0 : Number(node.value);
+      else obj[key] = node.value;
+      touch();
+    });
+    return node;
+  }
+
+  function selectControl(obj, key, options, opts) {
+    opts = opts || {};
+    const sel = document.createElement('select');
+    sel.className = 'input';
+    (options || []).forEach((o) => {
+      const op = document.createElement('option');
+      if (o && typeof o === 'object') { op.value = o.value; op.textContent = o.label; }
+      else { op.value = o; op.textContent = String(o); }
+      sel.appendChild(op);
+    });
+    let cur = obj[key];
+    if (cur === undefined || cur === null) cur = '';
+    cur = String(cur);
+    if (!Array.from(sel.options).some((o) => o.value === cur)) {
+      const op = document.createElement('option');
+      op.value = cur; op.textContent = (cur || '（空）') + '（当前值）';
+      sel.appendChild(op);
+    }
+    sel.value = cur;
+    sel.addEventListener('change', () => { obj[key] = sel.value; touch(); });
+    return sel;
+  }
+
+  function iconBtn(glyph, title, onClick, disabled) {
+    const b = el('button', 'icon-btn', glyph);
+    b.type = 'button';
+    b.title = title || '';
+    if (disabled) b.disabled = true;
+    b.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+    return b;
+  }
+  function actionBtn(text, cls, onClick) {
+    const b = el('button', 'btn ' + cls, text);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function imageControl(obj, key) {
+    const box = el('div', 'img-ctl');
+    const input = el('input', 'input');
+    input.value = obj[key] || '';
+    input.placeholder = 'assets/img/xxx.jpg';
+    const img = el('img', 'img-thumb');
+    img.alt = '';
+    const refresh = () => {
+      const v = String(obj[key] || '').trim();
+      if (v) { img.src = v; img.hidden = false; } else { img.hidden = true; }
+    };
+    input.addEventListener('input', () => { obj[key] = input.value; refresh(); touch(); });
+    img.addEventListener('error', () => { img.hidden = true; });
+    refresh();
+    box.append(img, input);
+    return box;
+  }
+
+  function checkbox(obj, key, text) {
+    const wrap = el('label', 'check');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!obj[key];
+    cb.addEventListener('change', () => { obj[key] = cb.checked; touch(); });
+    wrap.append(cb, document.createTextNode(' ' + (text || '')));
+    return wrap;
+  }
+
+  function stringList(obj, key, opts) {
+    opts = opts || {};
+    const arr = obj[key] = Array.isArray(obj[key]) ? obj[key] : [];
+    const box = el('div', 'list-edit');
+    const rows = el('div', 'list-rows');
+    arr.forEach((v, i) => {
+      const row = el('div', 'list-row');
+      const inp = el('input', 'input');
+      inp.value = v === undefined || v === null ? '' : v;
+      if (opts.placeholder) inp.placeholder = opts.placeholder;
+      inp.addEventListener('input', () => { arr[i] = inp.value; touch(); });
+      row.append(inp, iconBtn('✕', '删除这一项', () => { arr.splice(i, 1); touch(); renderTab(); }));
+      rows.append(row);
+    });
+    box.append(rows);
+    box.append(actionBtn('＋ 添加' + (opts.itemName || '一项'), 'ghost small', () => { arr.push(''); touch(); renderTab(); }));
+    return box;
+  }
+
+  function pairList(obj, key, opts) {
+    opts = opts || {};
+    const arr = obj[key] = Array.isArray(obj[key]) ? obj[key] : [];
+    const box = el('div', 'list-edit');
+    const rows = el('div', 'list-rows');
+    arr.forEach((pair, i) => {
+      if (!Array.isArray(pair)) pair = arr[i] = [String(pair || ''), ''];
+      const row = el('div', 'pair-row');
+      const a = el('input', 'input'); a.value = pair[0] || ''; a.placeholder = opts.ph0 || '阶段名称';
+      const b = el('input', 'input'); b.value = pair[1] || ''; b.placeholder = opts.ph1 || '说明';
+      a.addEventListener('input', () => { arr[i][0] = a.value; touch(); });
+      b.addEventListener('input', () => { arr[i][1] = b.value; touch(); });
+      row.append(a, b, iconBtn('✕', '删除这一行', () => { arr.splice(i, 1); touch(); renderTab(); }));
+      rows.append(row);
+    });
+    box.append(rows);
+    box.append(actionBtn('＋ 添加' + (opts.itemName || '一行'), 'ghost small', () => { arr.push(['', '']); touch(); renderTab(); }));
+    return box;
+  }
+
+  /* 通用卡片列表：增 / 删 / 复制 / 上下移 */
+  function cardList(arr, opts) {
+    const cfg = Object.assign({ addLabel: '新增', startCollapsed: false }, opts || {});
+    const list = Array.isArray(arr) ? arr : [];
+    const wrap = el('div', 'cards');
+    const bar = el('div', 'list-toolbar');
+    const after = () => { touch(); renderTab(); };
+
+    const add = actionBtn('＋ ' + cfg.addLabel, 'primary small', () => {
+      if (cfg.onAdd) cfg.onAdd();
+      else { const item = cfg.blank ? cfg.blank() : clone(list[0] || {}); list.push(item); }
+      after();
+    });
+    bar.append(add);
+
+    if (cfg.startCollapsed) {
+      bar.append(actionBtn('全部展开', 'ghost small', () => { cardEls.forEach((c) => c.classList.remove('is-collapsed')); }));
+      bar.append(actionBtn('全部收起', 'ghost small', () => { cardEls.forEach((c) => c.classList.add('is-collapsed')); }));
+    }
+    wrap.append(bar);
+
+    const cardEls = [];
+    list.forEach((item, i) => {
+      const card = el('div', 'card' + (cfg.startCollapsed ? ' is-collapsed' : ''));
+      const head = el('div', 'card-head');
+      const left = el('div', 'card-head-left');
+      left.append(el('span', 'chev', '▸'), el('span', 'card-num', String(i + 1)));
+      left.append(el('span', 'card-name', cfg.title ? cfg.title(item, i) : String(item)));
+      const tg = cfg.tag ? cfg.tag(item, i) : '';
+      if (tg) left.append(el('span', 'badge', tg));
+
+      const acts = el('div', 'card-acts');
+      acts.append(
+        iconBtn('↑', '上移', () => {
+          if (i === 0) return;
+          if (cfg.onMove) cfg.onMove(i, i - 1);
+          else list.splice(i - 1, 0, list.splice(i, 1)[0]);
+          after();
+        }, i === 0),
+        iconBtn('↓', '下移', () => {
+          if (i === list.length - 1) return;
+          if (cfg.onMove) cfg.onMove(i, i + 1);
+          else list.splice(i + 1, 0, list.splice(i, 1)[0]);
+          after();
+        }, i === list.length - 1),
+        iconBtn('⧉', '复制一份', () => {
+          if (cfg.onDup) cfg.onDup(i);
+          else list.splice(i + 1, 0, clone(item));
+          after();
+        }),
+        iconBtn('✕', '删除', () => {
+          const nm = cfg.title ? cfg.title(item, i) : String(item);
+          if (!confirm('确定删除「' + (nm || '这一项') + '」吗？')) return;
+          if (cfg.onRemove) cfg.onRemove(i);
+          else list.splice(i, 1);
+          after();
+        })
+      );
+      head.append(left, acts);
+      head.addEventListener('click', (e) => {
+        if (e.target.closest('.card-acts')) return;
+        card.classList.toggle('is-collapsed');
+      });
+
+      const body = el('div', 'card-body');
+      body.append(cfg.body(item, i, card));
+      card.append(head, body);
+      wrap.append(card);
+      cardEls.push(card);
+    });
+
+    return wrap;
+  }
+
+  /* =========================================================
+     3. 各分区渲染
+     ========================================================= */
+  const TABS = [
+    { id: 'site', icon: '⚙️', label: '站点信息', desc: '品牌名、浏览器标题、页面描述' },
+    { id: 'theme', icon: '🎨', label: '外观', desc: '主色/文字颜色、字体、圆角、布局宽度、组件样式（字号 / 下划线 / 对齐 / 位置）与自定义 CSS' },
+    { id: 'layout', icon: '🗂️', label: '版面 / 图层', desc: '像电脑文件夹一样管理板块：加减板块、调顺序、文件夹分组（可嵌套）、复制 / 剪切 / 粘贴、自定义板块内容与颜色' },
+    { id: 'categories', icon: '🧭', label: '赛道分类', desc: '快捷入口的赛道（同时用于筛选与发布表单）' },
+    { id: 'sections', icon: '✏️', label: '区块文案', desc: '各板块的标题、说明、按钮文案' },
+    { id: 'hero', icon: '🖼️', label: '首屏轮播', desc: '首屏大图轮播 + 热门快讯' },
+    { id: 'competitions', icon: '🏆', label: '竞赛', desc: '竞赛卡片、筛选、详情弹窗的数据' },
+    { id: 'guides', icon: '📚', label: '干货展示', desc: '首页“商赛情报局”展示哪几篇文章' },
+    { id: 'articles', icon: '📝', label: '文章', desc: '干货文章的标题、封面与正文' },
+    { id: 'ranking', icon: '📊', label: '高校榜单', desc: '高校活跃度榜单' },
+    { id: 'teams', icon: '🤝', label: '组队招募', desc: '组队种子数据' },
+    { id: 'search', icon: '🔍', label: '搜索热词', desc: '搜索框“热门搜索”关键词' },
+    { id: 'footer', icon: '🧱', label: '页脚', desc: '页脚简介、合作、二维码、备案信息' }
+  ];
+
+  function countFor(id) {
+    try {
+      if (id === 'categories') return (data.categories || []).length;
+      if (id === 'hero') return ((data.hero || {}).slides || []).length;
+      if (id === 'competitions') return (data.competitions || []).length;
+      if (id === 'articles') return Object.keys(data.articles || {}).length;
+      if (id === 'ranking') return (data.ranking || []).length;
+      if (id === 'teams') return (data.teams || []).length;
+      if (id === 'search') return ((data.search || {}).suggestions || []).length;
+      if (id === 'layout') { const cnt = (ns) => (Array.isArray(ns) ? ns.length + ns.reduce((a, n) => a + (n && Array.isArray(n.children) ? cnt(n.children) : 0), 0) : 0); return cnt(data.layout); }
+    } catch (e) { return null; }
+    return null;
+  }
+
+  function renderTabs() {
+    tabsEl.innerHTML = '';
+    TABS.forEach((t) => {
+      const b = el('button', 'tab' + (t.id === currentTab ? ' active' : ''));
+      b.type = 'button';
+      b.append(el('span', 'tab-icon', t.icon), el('span', 'tab-label', t.label));
+      const c = countFor(t.id);
+      if (c !== null) b.append(el('span', 'tab-count', String(c)));
+      b.addEventListener('click', () => { currentTab = t.id; renderTab(); });
+      tabsEl.append(b);
+    });
+  }
+
+  /* ---------- 站点信息 ---------- */
+  function buildSite(panel) {
+    const s = data.site = data.site || {};
+    panel.append(formGrid([
+      fieldBox('品牌中文名', textControl(s, 'name'), { hint: '显示在导航 Logo 与页脚' }),
+      fieldBox('品牌英文名', textControl(s, 'nameEn'), { hint: 'Logo 下方小字 / 页脚水印' }),
+      fieldBox('标语（slogan）', textControl(s, 'slogan'), { hint: '移动端侧边菜单底部' }),
+      fieldBox('浏览器标签标题（pageTitle）', textControl(s, 'pageTitle')),
+      fieldBox('页面描述（pageDescription，搜索引擎 / 分享卡片用）', textControl(s, 'pageDescription', { multiline: true, rows: 3 }), { full: true })
+    ]));
+  }
+
+  /* ---------- 赛道分类 ---------- */
+  function buildCategories(panel) {
+    data.categories = Array.isArray(data.categories) ? data.categories : [];
+    const clsOptions = ['cat-engineering', 'cat-business', 'cat-math', 'cat-code', 'cat-art', 'cat-practice', 'cat-innovation', 'cat-all'];
+    panel.append(cardList(data.categories, {
+      addLabel: '新增赛道',
+      startCollapsed: false,
+      title: (c) => (c && (c.label || c.key)) || '(未命名赛道)',
+      tag: (c) => (c && c.key) || null,
+      blank: () => ({ key: '', label: '', icon: 'sparkles', cls: 'cat-all', cover: 'assets/img/cover-business.jpg' }),
+      body: (c) => formGrid([
+        fieldBox('key（英文小写，唯一）', textControl(c, 'key'), { hint: '竞赛的 catKey / categories 会引用它，不能填 all' }),
+        fieldBox('显示名称（label）', textControl(c, 'label')),
+        fieldBox('图标名（icon）', textControl(c, 'icon', { list: 'icon-list' }), { hint: 'cpu / briefcase / sigma / code / palette / flag / rocket 等' }),
+        fieldBox('配色类（cls）', selectControl(c, 'cls', clsOptions)),
+        fieldBox('默认封面图', imageControl(c, 'cover'), { full: true, hint: '新增竞赛没单独指定封面时，用这张图' })
+      ])
+    }));
+  }
+
+  /* ---------- 区块文案 ---------- */
+  const SECTION_NAMES = {
+    news: '快讯卡片（首屏右上）',
+    deadlines: '近期截止提醒（首屏右下）',
+    quick: '快捷入口区块',
+    competitions: '竞赛推荐区',
+    insights: '资讯榜单区',
+    ranking: '高校榜单模块',
+    teams: '组队招募模块'
+  };
+  const FIELD_LABELS = {
+    title: '标题', moreLabel: '「更多」按钮文字', moreToast: '点击「更多」的提示语', num: '编号（如 01）',
+    eyebrow: '英文小标', desc: '说明文字', hint: '默认提示语', expandedHint: '展开后提示语',
+    viewAllLabel: '「查看全部」按钮文字', collapseLabel: '「收起」按钮文字', learnLabel: '学习中心按钮文字',
+    subtitle: '副标题', note: '底部说明文字', online: '在线人数文字', featureBadge: '大卡片角标'
+  };
+
+  function buildSections(panel) {
+    const groups = data.sections = data.sections || {};
+    Object.keys(groups).forEach((gk) => {
+      const g = groups[gk] = (groups[gk] && typeof groups[gk] === 'object') ? groups[gk] : {};
+      const card = el('div', 'card');
+      const head = el('div', 'card-head');
+      head.append(el('span', 'card-name', SECTION_NAMES[gk] || gk));
+      const body = el('div', 'card-body');
+      const fields = Object.keys(g).map((k) => {
+        const isLong = typeof g[k] === 'string' && g[k].length > 26;
+        const hasPh = typeof g[k] === 'string' && /\{featured\}|\{total\}|\{count\}/.test(g[k]);
+        return fieldBox(FIELD_LABELS[k] || k, textControl(g, k, { multiline: isLong, rows: 2 }),
+          hasPh ? { hint: '可用占位符：{featured} 精选数、{total} 总数、{count} 数量，会自动替换' } : null);
+      });
+      body.append(formGrid(fields));
+      card.append(head, body);
+      panel.append(card);
+    });
+  }
+
+  /* ---------- 首屏：轮播 + 快讯 ---------- */
+  function metaList(slide) {
+    const arr = slide.meta = Array.isArray(slide.meta) ? slide.meta : [];
+    const box = el('div', 'list-edit');
+    const rows = el('div', 'list-rows');
+    arr.forEach((m, i) => {
+      if (!m || typeof m !== 'object') m = arr[i] = { icon: '', text: String(m || '') };
+      const row = el('div', 'pair-row');
+      const ic = el('input', 'input');
+      ic.value = m.icon || ''; ic.placeholder = 'icon（如 pin）';
+      ic.setAttribute('list', 'icon-list');
+      ic.style.maxWidth = '150px';
+      ic.addEventListener('input', () => { m.icon = ic.value; touch(); });
+      const tx = el('input', 'input');
+      tx.value = m.text || ''; tx.placeholder = '文字，如：团队赛 4–6 人';
+      tx.addEventListener('input', () => { m.text = tx.value; touch(); });
+      row.append(ic, tx, iconBtn('✕', '删除这一条', () => { arr.splice(i, 1); touch(); renderTab(); }));
+      rows.append(row);
+    });
+    box.append(rows);
+    box.append(actionBtn('＋ 添加一条标签', 'ghost small', () => { arr.push({ icon: 'star', text: '' }); touch(); renderTab(); }));
+    return box;
+  }
+
+  function buildHero(panel) {
+    const hero = data.hero = data.hero || {};
+    hero.slides = Array.isArray(hero.slides) ? hero.slides : [];
+    hero.news = Array.isArray(hero.news) ? hero.news : [];
+    const compIds = (data.competitions || []).map((c) => String((c && c.id) || '')).filter(Boolean);
+    const compOptions = [{ value: '', label: '（不关联赛事）' }].concat(compIds.map((id) => ({ value: id, label: id })));
+
+    panel.append(formGrid([
+      fieldBox('自动切换间隔（毫秒，5600 = 5.6 秒；填 0 = 不自动播放）', textControl(hero, 'autoplay', { type: 'number', number: true, min: 0 }))
+    ]));
+
+    panel.append(el('h2', 'sec-title', '轮播帧（slides）'));
+    panel.append(cardList(hero.slides, {
+      addLabel: '新增一帧轮播',
+      startCollapsed: false,
+      title: (s) => stripTags(s && s.titleHtml) || '(未设置标题)',
+      tag: (s) => (s && s.compId) || null,
+      blank: () => ({
+        compId: compIds[0] || '',
+        badge: '报名进行中',
+        org: '',
+        titleHtml: '赛事名称<br><em>亮点</em>',
+        desc: '',
+        meta: [{ icon: 'pin', text: '' }, { icon: 'users', text: '团队赛 3–5 人' }, { icon: 'coin', text: '免报名费' }],
+        image: 'assets/img/banner-1.jpg',
+        imageAlt: ''
+      }),
+      body: (s) => {
+        const wrap = el('div');
+        wrap.append(formGrid([
+          fieldBox('关联赛事（compId）', selectControl(s, 'compId', compOptions), { hint: '点「立即报名 / 查看详情」会打开这场赛事' }),
+          fieldBox('左上角小标签（badge）', textControl(s, 'badge', { placeholder: '报名进行中' })),
+          fieldBox('主办方（org）', textControl(s, 'org', { placeholder: '中国商业经济学会 · 主办' })),
+          fieldBox('标题（titleHtml，可用 <br> 换行、<em>橙色高亮</em>）', textControl(s, 'titleHtml', { multiline: true, rows: 2 })),
+          fieldBox('一句话介绍（desc）', textControl(s, 'desc', { multiline: true, rows: 2 }), { full: true }),
+          fieldBox('背景图（image）', imageControl(s, 'image'), { full: true, hint: '建议 1600×900 横图，图片放在 assets/img/ 下' }),
+          fieldBox('图片说明（imageAlt）', textControl(s, 'imageAlt')),
+          fieldBox('蒙层主题（theme）', selectControl(s, 'theme', [{ value: '', label: '默认（暖色）' }, { value: 'cool', label: 'cool（冷色调）' }])),
+          fieldBox('图片翻转（flip）', checkbox(s, 'flip', '图片水平翻转'))
+        ]));
+        wrap.append(fieldBox('标签条（meta：图标 + 文字）', metaList(s), { full: true, hint: '图标可用：pin / users / coin / monitor / medal / layers / rocket / clock / calendar / trophy / star' }));
+        return wrap;
+      }
+    }));
+
+    panel.append(el('h2', 'sec-title', '热门赛事快讯（news）'));
+    panel.append(cardList(hero.news, {
+      addLabel: '新增一条快讯',
+      startCollapsed: false,
+      title: (n) => (n && n.title) || '(未填标题)',
+      tag: (n) => (n && n.tag) || null,
+      blank: () => ({ tag: '报名', title: '', time: '刚刚', comp: compIds[0] || '' }),
+      body: (n) => formGrid([
+        fieldBox('标签（tag）', textControl(n, 'tag', { placeholder: '报名 / 动态 / 通知' })),
+        fieldBox('时间（time）', textControl(n, 'time', { placeholder: '2 小时前' })),
+        fieldBox('标题（title）', textControl(n, 'title'), { full: true }),
+        fieldBox('关联赛事（comp，可留空）', selectControl(n, 'comp', compOptions), { full: true, hint: '点击快讯会滚动定位到对应的赛事卡片' })
+      ])
+    }));
+  }
+
+  /* ---------- 竞赛 ---------- */
+  function compDateField(comp, dateKey, daysKey, label, defaultDays) {
+    const wrap = el('div', 'field');
+    wrap.append(el('div', 'field-label', label));
+    const hasDate = typeof comp[dateKey] === 'string' && comp[dateKey].trim() !== '';
+    const seg = el('div', 'seg');
+    const bDate = actionBtn('固定日期', 'seg-btn' + (hasDate ? ' active' : ''), () => {
+      if (hasDate) return;
+      comp[dateKey] = dateAfter(defaultDays);
+      delete comp[daysKey];
+      touch(); renderTab();
+    });
+    const bDays = actionBtn('相对天数', 'seg-btn' + (!hasDate ? ' active' : ''), () => {
+      if (!hasDate) return;
+      comp[daysKey] = defaultDays;
+      delete comp[dateKey];
+      touch(); renderTab();
+    });
+    bDate.className = 'seg-btn' + (hasDate ? ' active' : '');
+    bDays.className = 'seg-btn' + (!hasDate ? ' active' : '');
+    seg.append(bDate, bDays);
+
+    const row = el('div', 'date-row');
+    if (hasDate) {
+      const di = el('input', 'input');
+      di.type = 'date';
+      di.value = /^\d{4}-\d{2}-\d{2}$/.test(comp[dateKey]) ? comp[dateKey] : '';
+      di.addEventListener('input', () => { comp[dateKey] = di.value; touch(); });
+      row.append(di);
+      wrap.append(seg, row);
+      wrap.append(el('div', 'field-hint', '真实日期，当天 23:59:59 截止；过期后卡片会显示「已截止」'));
+    } else {
+      const ni = el('input', 'input');
+      ni.type = 'number'; ni.min = '0';
+      ni.value = (comp[daysKey] !== undefined && comp[daysKey] !== null) ? comp[daysKey] : defaultDays;
+      ni.addEventListener('input', () => { comp[daysKey] = ni.value === '' ? 0 : Number(ni.value); touch(); });
+      row.append(ni, el('span', 'unit', '天后截止'));
+      wrap.append(seg, row);
+      wrap.append(el('div', 'field-hint', '从打开页面那天起算；适合常驻演示数据'));
+    }
+    return wrap;
+  }
+
+  function categoryChecks(comp) {
+    const box = el('div', 'check-grid');
+    const arr = comp.categories = Array.isArray(comp.categories) ? comp.categories : [];
+    (data.categories || []).forEach((cat) => {
+      if (!cat || !cat.key) return;
+      const lab = el('label', 'check');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = arr.includes(cat.key);
+      cb.addEventListener('change', () => {
+        const idx = arr.indexOf(cat.key);
+        if (cb.checked && idx < 0) arr.push(cat.key);
+        if (!cb.checked && idx >= 0) arr.splice(idx, 1);
+        touch();
+      });
+      lab.append(cb, document.createTextNode(' ' + (cat.label || cat.key)));
+      box.append(lab);
+    });
+    return box;
+  }
+
+  function compBody(comp, i, card) {
+    const wrap = el('div');
+    const titleInp = textControl(comp, 'title');
+    titleInp.addEventListener('input', () => {
+      const nm = card.querySelector('.card-name');
+      if (nm) nm.textContent = titleInp.value || '(未命名赛事)';
+    });
+
+    const catOptions = (data.categories || []).filter((c) => c && c.key).map((c) => ({ value: c.key, label: (c.label || c.key) + '（' + c.key + '）' }));
+
+    wrap.append(formGrid([
+      fieldBox('赛事 id（唯一英文，如 green-finance-2027）', textControl(comp, 'id'), { hint: '轮播、快讯、搜索定位都用它；不要和其他赛事重复' }),
+      fieldBox('赛事名称（title）', titleInp),
+      fieldBox('主办方（organizer）', textControl(comp, 'organizer')),
+      fieldBox('主赛道（catKey）', selectControl(comp, 'catKey', catOptions)),
+      fieldBox('参赛形式（mode）', selectControl(comp, 'mode', ['线上', '线下', '线上线下'])),
+      fieldBox('报名费（fee，0 = 免费）', textControl(comp, 'fee', { type: 'number', number: true, min: 0 })),
+      fieldBox('费用单位（feeUnit，如 队 / 人）', textControl(comp, 'feeUnit', { placeholder: '队' })),
+      fieldBox('人数说明（teamSize）', textControl(comp, 'teamSize', { placeholder: '3–5 人' })),
+      compDateField(comp, 'deadline', 'deadlineInDays', '报名截止', 14),
+      compDateField(comp, 'opened', 'openedDaysAgo', '报名开始', 0),
+      fieldBox('热度（heat，越大越靠前）', textControl(comp, 'heat', { type: 'number', number: true, min: 0 })),
+      fieldBox('排序（order，越小越靠前）', textControl(comp, 'order', { type: 'number', number: true })),
+      fieldBox('首页精选（featured）', checkbox(comp, 'featured', '出现在首页默认精选卡片里')),
+      fieldBox('适用赛道（categories，可多选）', categoryChecks(comp), { full: true, hint: '决定这场赛事会被哪些赛道筛选出来（主赛道会自动包含）' }),
+      fieldBox('封面图（cover）', imageControl(comp, 'cover'), { full: true, hint: '放在 assets/img/ 下，建议 800×500' }),
+      fieldBox('标签（tags）', stringList(comp, 'tags', { placeholder: '如：案例路演', itemName: '一个标签' }), { full: true }),
+      fieldBox('赛事简介（intro）', textControl(comp, 'intro', { multiline: true, rows: 3 }), { full: true }),
+      fieldBox('亮点（highlights，详情弹窗里展示）', stringList(comp, 'highlights', { placeholder: '一条亮点', itemName: '一条亮点' }), { full: true }),
+      fieldBox('奖项设置（awards，详情弹窗里展示）', stringList(comp, 'awards', { placeholder: '一条奖项', itemName: '一条奖项' }), { full: true }),
+      fieldBox('赛程安排（schedule，每行：阶段 + 说明；前两行会自动替换为真实报名起止日期）', pairList(comp, 'schedule', { ph0: '阶段（如：报名启动）', ph1: '说明（如：即日起开放报名）', itemName: '一个阶段' }), { full: true })
+    ]));
+    return wrap;
+  }
+
+  function buildCompetitions(panel) {
+    data.competitions = Array.isArray(data.competitions) ? data.competitions : [];
+    const total = data.competitions.length;
+    const featured = data.competitions.filter((c) => c && c.featured).length;
+    panel.append(el('p', 'tab-hint', `共 ${total} 场 · 精选 ${featured} 场（带「精选」标记的会出现在首页默认卡片里）· 点击卡片标题可折叠/展开`));
+
+    panel.append(cardList(data.competitions, {
+      addLabel: '新增赛事',
+      startCollapsed: true,
+      title: (c) => (c && c.title) || '(未命名赛事)',
+      tag: (c) => (c && c.featured) ? '精选' : null,
+      blank: () => {
+        const orders = data.competitions.map((c) => Number(c && c.order) || 0);
+        const nextOrder = (orders.length ? Math.max.apply(null, orders) : 0) + 1;
+        const first = (data.categories || []).find((c) => c && c.key && c.key !== 'all') || {};
+        const catKey = first.key || 'business';
+        return {
+          id: '', title: '', organizer: '', catKey, categories: [catKey], mode: '线上', fee: 0,
+          cover: first.cover || 'assets/img/cover-business.jpg',
+          deadlineInDays: 14, openedDaysAgo: 0, heat: 0, featured: false, order: nextOrder,
+          teamSize: '', tags: [], intro: '', highlights: [], awards: [],
+          schedule: [['报名启动', '即日起开放报名'], ['报名截止', '截止日 23:59']]
+        };
+      },
+      body: (c, i, card) => compBody(c, i, card)
+    }));
+  }
+
+  /* ---------- 干货展示（guides） ---------- */
+  function articleRefList(guides) {
+    const arr = guides.list = Array.isArray(guides.list) ? guides.list : [];
+    const ids = Object.keys(data.articles || {});
+    const box = el('div', 'list-edit');
+    const rows = el('div', 'list-rows');
+    arr.forEach((id, i) => {
+      const row = el('div', 'list-row');
+      const sel = document.createElement('select');
+      sel.className = 'input';
+      ids.forEach((k) => {
+        const o = document.createElement('option');
+        o.value = k;
+        o.textContent = k + ' · ' + (((data.articles[k] || {}).title) || '');
+        sel.appendChild(o);
+      });
+      if (!ids.includes(id)) {
+        const o = document.createElement('option');
+        o.value = id; o.textContent = id + '（不存在）';
+        sel.appendChild(o);
+      }
+      sel.value = id;
+      sel.addEventListener('change', () => { arr[i] = sel.value; touch(); });
+      row.append(sel, iconBtn('✕', '从列表移除', () => { arr.splice(i, 1); touch(); renderTab(); }));
+      rows.append(row);
+    });
+    box.append(rows);
+    box.append(actionBtn('＋ 添加一篇', 'ghost small', () => {
+      const unused = ids.find((k) => !arr.includes(k)) || ids[0] || '';
+      arr.push(unused); touch(); renderTab();
+    }));
+    return box;
+  }
+
+  function buildGuides(panel) {
+    const guides = data.guides = data.guides || {};
+    data.articles = data.articles || {};
+    const ids = Object.keys(data.articles);
+    const opts = ids.map((k) => ({ value: k, label: k + ' · ' + (((data.articles[k] || {}).title) || '') }));
+    panel.append(formGrid([
+      fieldBox('大卡片角标（featureBadge）', textControl(guides, 'featureBadge', { placeholder: '编辑精选' })),
+      fieldBox('左侧大卡片展示哪篇（feature）', selectControl(guides, 'feature', opts))
+    ]));
+    panel.append(fieldBox('右侧小卡片列表（list，按顺序显示）', articleRefList(guides), { full: true, hint: '从「文章」里添加文章后，这里就能选到' }));
+  }
+
+  /* ---------- 文章（articles） ---------- */
+  function articleBody(key, card) {
+    const a = data.articles[key] = data.articles[key] || {};
+    const wrap = el('div');
+
+    const idInput = el('input', 'input');
+    idInput.value = key;
+    idInput.addEventListener('change', () => {
+      const nk = idInput.value.trim();
+      if (!nk || nk === key) { idInput.value = key; return; }
+      if (data.articles[nk]) { alert('这个文章 id 已经存在，请换一个'); idInput.value = key; return; }
+      const entries = Object.keys(data.articles).map((k) => [k === key ? nk : k, data.articles[k]]);
+      const next = {};
+      entries.forEach(([k, v]) => { next[k] = v; });
+      data.articles = next;
+      if (data.guides) {
+        if (data.guides.feature === key) data.guides.feature = nk;
+        if (Array.isArray(data.guides.list)) data.guides.list = data.guides.list.map((x) => (x === key ? nk : x));
+      }
+      touch(); renderTab();
+    });
+
+    const titleInp = textControl(a, 'title');
+    titleInp.addEventListener('input', () => {
+      const nm = card.querySelector('.card-name');
+      if (nm) nm.textContent = titleInp.value || '(未命名文章)';
+    });
+
+    wrap.append(formGrid([
+      fieldBox('文章 id（英文，唯一）', idInput, { hint: '「干货展示」里引用这篇文章时用它' }),
+      fieldBox('文章标题（title）', titleInp),
+      fieldBox('角标标签（tag）', textControl(a, 'tag', { placeholder: '备赛指南' })),
+      fieldBox('标签组（tags，大卡片上显示）', stringList(a, 'tags', { placeholder: '备赛指南', itemName: '一个标签' })),
+      fieldBox('作者（author）', textControl(a, 'author')),
+      fieldBox('身份头衔（role）', textControl(a, 'role', { placeholder: '前国赛评委' })),
+      fieldBox('日期（date）', textControl(a, 'date', { placeholder: '12.15' })),
+      fieldBox('阅读量（read）', textControl(a, 'read', { placeholder: '2.4 万阅读' })),
+      fieldBox('阅读时长（readTime）', textControl(a, 'readTime', { placeholder: '8 分钟阅读' })),
+      fieldBox('封面图（cover）', imageControl(a, 'cover'), { full: true, hint: '大卡片建议 1100×640；小卡片 700×480' }),
+      fieldBox('封面图说明（coverAlt）', textControl(a, 'coverAlt')),
+      fieldBox('摘要（excerpt，大卡片上的一句话）', textControl(a, 'excerpt', { multiline: true, rows: 2 }), { full: true }),
+      fieldBox('导语（lead，正文开头那段）', textControl(a, 'lead', { multiline: true, rows: 2 }), { full: true }),
+      fieldBox('正文（body，支持 HTML：<h3> 小标题、<p> 段落、<ul><li> 列表、<strong> 加粗）', textControl(a, 'body', { multiline: true, rows: 14 }), { full: true }),
+      fieldBox('文末提示框（tip，支持 HTML）', textControl(a, 'tip', { multiline: true, rows: 2 }), { full: true })
+    ]));
+    return wrap;
+  }
+
+  function buildArticles(panel) {
+    data.articles = data.articles || {};
+    const keys = Object.keys(data.articles);
+    panel.append(el('p', 'tab-hint', `共 ${keys.length} 篇文章 · 每篇左边的 id 用于「干货展示」里引用`));
+
+    panel.append(cardList(keys, {
+      addLabel: '新增文章',
+      startCollapsed: true,
+      title: (k) => ((data.articles[k] || {}).title) || '(未命名文章)',
+      tag: (k) => k,
+      onAdd: () => {
+        let base = 'new-article', k = base, n = 2;
+        while (data.articles[k]) { k = base + '-' + n; n++; }
+        data.articles[k] = {
+          tag: '备赛指南', tags: ['备赛指南'], title: '新文章标题', author: '橙赛编辑部', role: '编辑',
+          date: '01.01', read: '0 阅读', readTime: '5 分钟阅读',
+          cover: 'assets/img/guide-plan.jpg', coverAlt: '', excerpt: '', lead: '',
+          body: '<h3>小标题</h3>\n<p>正文段落。</p>', tip: '<strong>提示：</strong>'
+        };
+      },
+      onRemove: (i) => {
+        const k = keys[i];
+        delete data.articles[k];
+        if (data.guides) {
+          if (Array.isArray(data.guides.list)) data.guides.list = data.guides.list.filter((x) => x !== k);
+          if (data.guides.feature === k) data.guides.feature = Object.keys(data.articles)[0] || '';
+        }
+      },
+      onMove: (from, to) => {
+        const order = Object.keys(data.articles);
+        const moved = order.splice(from, 1)[0];
+        order.splice(to, 0, moved);
+        const next = {};
+        order.forEach((k) => { next[k] = data.articles[k]; });
+        data.articles = next;
+      },
+      onDup: (i) => {
+        const k = keys[i];
+        let nk = k + '-copy', n = 2;
+        while (data.articles[nk]) { nk = k + '-copy' + n; n++; }
+        data.articles[nk] = clone(data.articles[k]);
+      },
+      body: (k, i, card) => articleBody(k, card)
+    }));
+  }
+
+  /* ---------- 榜单 ---------- */
+  function buildRanking(panel) {
+    data.ranking = Array.isArray(data.ranking) ? data.ranking : [];
+    panel.append(cardList(data.ranking, {
+      addLabel: '新增高校',
+      startCollapsed: false,
+      title: (r) => (r && r.name) || '(未填学校)',
+      tag: (r, i) => '第 ' + (i + 1) + ' 名',
+      blank: () => ({ name: '', score: 80, trend: 0 }),
+      body: (r) => formGrid([
+        fieldBox('学校名称（name）', textControl(r, 'name')),
+        fieldBox('分数（score，0–100，同时决定进度条长度）', textControl(r, 'score', { type: 'number', number: true, min: 0 })),
+        fieldBox('名次变化（trend，正数=上升，负数=下降，0=持平）', textControl(r, 'trend', { type: 'number', number: true }))
+      ])
+    }));
+  }
+
+  /* ---------- 组队 ---------- */
+  function buildTeams(panel) {
+    data.teams = Array.isArray(data.teams) ? data.teams : [];
+    panel.append(cardList(data.teams, {
+      addLabel: '新增组队',
+      startCollapsed: false,
+      title: (t) => (t && t.project) || '(未填项目)',
+      tag: (t) => (t && t.id) || null,
+      blank: () => {
+        let max = 0;
+        data.teams.forEach((t) => { const m = /^t(\d+)$/.exec(String((t && t.id) || '')); if (m) max = Math.max(max, Number(m[1])); });
+        return { id: 't' + (max + 1), project: '', needs: '', size: '', name: '', school: '', avatar: '', color: 'orange' };
+      },
+      body: (t) => formGrid([
+        fieldBox('id（唯一）', textControl(t, 'id')),
+        fieldBox('项目 / 需求标题（project）', textControl(t, 'project')),
+        fieldBox('需要什么（needs）', textControl(t, 'needs', { placeholder: 'Python / 数据分析' })),
+        fieldBox('人数（size）', textControl(t, 'size', { placeholder: '3/4 人' })),
+        fieldBox('发布者姓名（name）', textControl(t, 'name')),
+        fieldBox('学校（school）', textControl(t, 'school')),
+        fieldBox('头像字（avatar）', textControl(t, 'avatar', { placeholder: '陈' })),
+        fieldBox('头像颜色（color）', selectControl(t, 'color', ['orange', 'blue', 'teal', 'pink']))
+      ])
+    }));
+  }
+
+  /* ---------- 搜索热词 ---------- */
+  function buildSearch(panel) {
+    const s = data.search = data.search || {};
+    s.suggestions = Array.isArray(s.suggestions) ? s.suggestions : [];
+    panel.append(fieldBox('热门搜索关键词（suggestions）', stringList(s, 'suggestions', { placeholder: '如：商科', itemName: '一个关键词' }), { full: true }));
+  }
+
+  /* ---------- 页脚 ---------- */
+  function buildFooter(panel) {
+    const f = data.footer = data.footer || {};
+    f.icp = f.icp || {};
+    f.police = f.police || {};
+
+    panel.append(fieldBox('平台简介（desc）', textControl(f, 'desc', { multiline: true, rows: 3 }), { full: true }));
+
+    panel.append(el('h2', 'sec-title', '数据（stats）'));
+    f.stats = Array.isArray(f.stats) ? f.stats : [];
+    panel.append(cardList(f.stats, {
+      addLabel: '新增一项数据',
+      title: (s) => (s && s.label) || '(未填说明)',
+      tag: (s) => (s && s.value) ? String(s.value) + (s.sup || '') : null,
+      blank: () => ({ value: '', sup: '+', label: '' }),
+      body: (s) => formGrid([
+        fieldBox('数值（value）', textControl(s, 'value', { placeholder: '320' })),
+        fieldBox('右上角小字（sup）', textControl(s, 'sup', { placeholder: '+' })),
+        fieldBox('说明（label）', textControl(s, 'label', { placeholder: '合作高校' }))
+      ])
+    }));
+
+    panel.append(el('h2', 'sec-title', '快速导航'));
+    panel.append(formGrid([fieldBox('标题（quickTitle）', textControl(f, 'quickTitle'))]));
+    f.quickLinks = Array.isArray(f.quickLinks) ? f.quickLinks : [];
+    panel.append(cardList(f.quickLinks, {
+      addLabel: '新增导航链接',
+      title: (l) => (l && l.label) || '(未填文字)',
+      tag: (l) => (l && l.href) || null,
+      blank: () => ({ label: '', href: '#' }),
+      body: (l) => formGrid([
+        fieldBox('链接文字（label）', textControl(l, 'label')),
+        fieldBox('链接地址（href）', textControl(l, 'href', { placeholder: '#competitions' }), { hint: '可用锚点：#competitions #activities #insights #honor #community #home' })
+      ])
+    }));
+
+    panel.append(el('h2', 'sec-title', '入驻与合作（partners）'));
+    panel.append(formGrid([fieldBox('标题（partnerTitle）', textControl(f, 'partnerTitle'))]));
+    f.partners = Array.isArray(f.partners) ? f.partners : [];
+    panel.append(cardList(f.partners, {
+      addLabel: '新增合作项',
+      title: (p) => (p && p.label) || '(未填文字)',
+      tag: (p) => (p && p.action === 'publishModal') ? '打开弹窗' : null,
+      blank: () => ({ icon: 'sparkles', label: '', toast: '请发送邮件至 {email}' }),
+      body: (p) => formGrid([
+        fieldBox('图标（icon）', textControl(p, 'icon', { list: 'icon-list' })),
+        fieldBox('文字（label）', textControl(p, 'label')),
+        fieldBox('点击行为（action）', selectControl(p, 'action', [{ value: '', label: '无（弹提示语）' }, { value: 'publishModal', label: 'publishModal（打开「发布竞赛」弹窗）' }])),
+        fieldBox('提示语（toast，{email} 会换成下面的联系邮箱）', textControl(p, 'toast', { multiline: true, rows: 2 }), { full: true })
+      ])
+    }));
+
+    panel.append(el('h2', 'sec-title', '联系方式与二维码'));
+    panel.append(formGrid([
+      fieldBox('联系标签（contactLabel）', textControl(f, 'contactLabel', { placeholder: '商务合作' })),
+      fieldBox('商务合作邮箱（contactEmail）', textControl(f, 'contactEmail', { placeholder: 'bd@boosbiz.com' })),
+      fieldBox('二维码标题（qrTitle）', textControl(f, 'qrTitle', { placeholder: '关注公众号' })),
+      fieldBox('二维码说明（qrAlt）', textControl(f, 'qrAlt')),
+      fieldBox('二维码图片（qrImage）', imageControl(f, 'qrImage'), { full: true }),
+      fieldBox('二维码下方文字（qrLines）', stringList(f, 'qrLines', { placeholder: '扫码关注…', itemName: '一行' }), { full: true }),
+      fieldBox('二维码标签（qrTags）', stringList(f, 'qrTags', { placeholder: '赛事提醒', itemName: '一个标签' }), { full: true }),
+      fieldBox('版权信息（copyright）', textControl(f, 'copyright'), { full: true }),
+      fieldBox('ICP 备案文字（icp.text）', textControl(f.icp, 'text', { placeholder: '沪ICP备XXXXXXXX号-1' })),
+      fieldBox('ICP 备案链接（icp.href）', textControl(f.icp, 'href')),
+      fieldBox('公网安备文字（police.text）', textControl(f.police, 'text', { placeholder: '沪公网安备 XXXXXXXXXXXXXX 号' })),
+      fieldBox('公网安备链接（police.href）', textControl(f.police, 'href'))
+    ]));
+
+    panel.append(el('h2', 'sec-title', '底部法务链接（legal）'));
+    f.legal = Array.isArray(f.legal) ? f.legal : [];
+    panel.append(cardList(f.legal, {
+      addLabel: '新增法务链接',
+      title: (l) => (l && l.label) || '(未填文字)',
+      blank: () => ({ label: '', toast: '' }),
+      body: (l) => formGrid([
+        fieldBox('文字（label）', textControl(l, 'label')),
+        fieldBox('点击提示语（toast，{email} 会换成联系邮箱）', textControl(l, 'toast', { multiline: true, rows: 2 }), { full: true })
+      ])
+    }));
+  }
+
+  /* ---------- 外观（theme） ---------- */
+  const DEFAULT_THEME = {
+    primary: '#FF6B00', ink: '#14161A', text: '#3D4450', muted: '#667085',
+    pageBg: '#F5F7FA', footerBg: '#111318', fontFamily: '', radiusScale: 1,
+    containerWidth: 1240, headerHeight: 72, overrides: {}, customCss: ''
+  };
+
+  const THEME_COLOR_FIELDS = [
+    ['primary', '主色（按钮 / 高亮 / 选中态）', '会自动派生浅色底、悬停深色、阴影等一整套颜色'],
+    ['ink', '标题文字色', '区块大标题、卡片标题等'],
+    ['text', '正文文字色', ''],
+    ['muted', '次要文字色', '说明文字、辅助信息'],
+    ['pageBg', '页面浅灰背景色', ''],
+    ['footerBg', '页脚背景色', '']
+  ];
+
+  const PROP_DEFS = {
+    color: { label: '文字颜色', kind: 'color' },
+    background: { label: '背景颜色', kind: 'color' },
+    fontSize: { label: '字号（px）', kind: 'number', attrs: { min: 6, max: 90, step: 1 }, placeholder: '默认' },
+    fontWeight: { label: '字重', kind: 'select', options: [['', '默认'], ['400', '400 常规'], ['500', '500 中等'], ['600', '600 半粗'], ['700', '700 粗'], ['800', '800 特粗']] },
+    underline: { label: '下划线', kind: 'select', options: [['', '默认'], ['underline', '加下划线'], ['none', '去掉下划线']] },
+    textAlign: { label: '对齐方式', kind: 'select', options: [['', '默认'], ['left', '左对齐'], ['center', '居中'], ['right', '右对齐']] },
+    letterSpacing: { label: '字间距（px）', kind: 'number', attrs: { step: 0.5 }, placeholder: '默认' },
+    lineHeight: { label: '行高（倍数）', kind: 'number', attrs: { step: 0.05, min: 1 }, placeholder: '默认' },
+    radius: { label: '圆角（px）', kind: 'number', attrs: { min: 0, max: 80, step: 1 }, placeholder: '默认' },
+    shadow: { label: '阴影', kind: 'select', options: [['', '默认'], ['none', '无阴影'], ['0 4px 14px rgba(16,24,40,.08)', '轻'], ['0 12px 28px -12px rgba(16,24,40,.18)', '中'], ['0 22px 48px -18px rgba(16,24,40,.28)', '强']] },
+    marginTop: { label: '上下位置（px，正=下移，负=上移）', kind: 'number', attrs: { step: 1 }, placeholder: '0' },
+    marginLeft: { label: '左右位置（px，正=右移，负=左移）', kind: 'number', attrs: { step: 1 }, placeholder: '0' }
+  };
+
+  const THEME_TARGETS = [
+    { key: 'page', name: '整页 / 正文', hint: 'body 的文字颜色、背景与字号', props: ['color', 'background', 'fontSize', 'lineHeight'] },
+    { key: 'header', name: '顶部导航栏', hint: '背景色、位置', props: ['background', 'color', 'radius', 'marginTop', 'marginLeft'] },
+    { key: 'navLink', name: '导航菜单项', hint: '首页 / 竞赛 / 活动 / 学习 / 社区 / 荣誉认证', props: ['color', 'fontSize', 'fontWeight', 'underline', 'letterSpacing', 'marginLeft'] },
+    { key: 'brand', name: '品牌名（Logo 中文名）', hint: '导航左上角「橙赛」', props: ['color', 'fontSize', 'fontWeight', 'underline', 'letterSpacing', 'marginLeft'] },
+    { key: 'btnPrimary', name: '主按钮', hint: '立即报名 / 发布竞赛 / 登录注册 等橙色按钮', props: ['color', 'background', 'fontSize', 'fontWeight', 'underline', 'radius', 'marginTop', 'marginLeft'] },
+    { key: 'btnOutline', name: '描边按钮', hint: '查看赛事详情 等白底描边按钮', props: ['color', 'background', 'fontSize', 'fontWeight', 'underline', 'radius'] },
+    { key: 'sectionTitle', name: '区块大标题', hint: '如「本周值得报名的竞赛」「你的赛道，一键直达」', props: ['color', 'fontSize', 'fontWeight', 'underline', 'textAlign', 'letterSpacing', 'marginTop', 'marginLeft'] },
+    { key: 'sectionDesc', name: '区块说明文字', hint: '大标题下方那行小字', props: ['color', 'fontSize', 'textAlign', 'lineHeight', 'marginTop', 'marginLeft'] },
+    { key: 'eyebrow', name: '英文小标 / 编号', hint: '如「02 SELECTED COMPETITIONS」', props: ['color', 'fontSize', 'fontWeight', 'letterSpacing', 'underline', 'marginTop', 'marginLeft'] },
+    { key: 'filterTab', name: '竞赛区 Tab 按钮', hint: '全部 / 最新 / 截止 / 热门', props: ['color', 'background', 'fontSize', 'fontWeight', 'underline', 'radius'] },
+    { key: 'compCard', name: '竞赛卡片', hint: '卡片底色、圆角、阴影、位置', props: ['background', 'radius', 'shadow', 'marginTop', 'marginLeft'] },
+    { key: 'compTitle', name: '竞赛卡片标题', hint: '如「全国大学生商业精英挑战赛」', props: ['color', 'fontSize', 'fontWeight', 'underline', 'lineHeight'] },
+    { key: 'compMeta', name: '卡片主办方 / 时间小字', props: ['color', 'fontSize', 'lineHeight'] },
+    { key: 'quickName', name: '快捷入口名称', hint: '工科 / 商科 / 数学建模 …', props: ['color', 'fontSize', 'fontWeight', 'underline', 'marginTop', 'marginLeft'] },
+    { key: 'guideFeatureTitle', name: '干货大卡片标题', props: ['color', 'fontSize', 'fontWeight', 'underline'] },
+    { key: 'guideRowTitle', name: '干货小卡片标题', props: ['color', 'fontSize', 'fontWeight', 'underline'] },
+    { key: 'rankName', name: '榜单学校名称', props: ['color', 'fontSize', 'fontWeight', 'underline'] },
+    { key: 'teamTitle', name: '组队项目标题', props: ['color', 'fontSize', 'fontWeight', 'underline'] },
+    { key: 'footer', name: '页脚整体', hint: '页脚背景色、文字颜色', props: ['background', 'color'] },
+    { key: 'footerTitle', name: '页脚栏目标题', hint: '快速导航 / 入驻与合作 / 关注公众号', props: ['color', 'fontSize', 'fontWeight', 'underline', 'marginTop', 'marginLeft'] },
+    { key: 'footerLink', name: '页脚链接', props: ['color', 'fontSize', 'underline'] },
+    { key: 'footerDesc', name: '页脚简介文字', props: ['color', 'fontSize', 'lineHeight'] }
+  ];
+
+  function colorCtl(obj, key, placeholder) {
+    const box = el('div', 'color-ctl');
+    const picker = document.createElement('input');
+    picker.type = 'color'; picker.className = 'color-pick';
+    const text = el('input', 'input color-text');
+    text.placeholder = placeholder || '#FF6B00'; text.maxLength = 7;
+    let v = obj[key];
+    if (typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v)) picker.value = v.toLowerCase();
+    else picker.value = '#ff6b00';
+    text.value = typeof v === 'string' ? v : '';
+    picker.addEventListener('input', () => {
+      const hv = picker.value.toUpperCase();
+      text.value = hv; obj[key] = hv; touch();
+    });
+    text.addEventListener('input', () => {
+      const hv = text.value.trim();
+      obj[key] = hv;
+      if (/^#[0-9a-fA-F]{6}$/.test(hv)) picker.value = hv.toLowerCase();
+      touch();
+    });
+    box.append(picker, text);
+    return box;
+  }
+
+  function overrideCtl(theme, targetKey, prop, def) {
+    const get = () => (theme.overrides[targetKey] || {})[prop];
+    const setVal = (val) => {
+      const o = theme.overrides[targetKey] || (theme.overrides[targetKey] = {});
+      if (val === '' || val === undefined || val === null) delete o[prop];
+      else o[prop] = val;
+      if (!Object.keys(o).length) delete theme.overrides[targetKey];
+      touch();
+    };
+    if (def.kind === 'color') {
+      const cur = get();
+      const box = el('div', 'color-ctl');
+      const picker = document.createElement('input');
+      picker.type = 'color'; picker.className = 'color-pick';
+      const text = el('input', 'input color-text');
+      text.placeholder = '默认（未设置）'; text.maxLength = 7;
+      const v = typeof cur === 'string' ? cur : '';
+      if (/^#[0-9a-fA-F]{6}$/.test(v)) { picker.value = v.toLowerCase(); text.value = v.toUpperCase(); }
+      else { picker.value = '#ff6b00'; text.value = v; }
+      picker.addEventListener('input', () => {
+        const hv = picker.value.toUpperCase();
+        text.value = hv; setVal(hv);
+      });
+      text.addEventListener('input', () => {
+        const hv = text.value.trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(hv)) picker.value = hv.toLowerCase();
+        setVal(hv);
+      });
+      box.append(picker, text, iconBtn('✕', '清除（恢复默认）', () => { setVal(''); renderTab(); }));
+      return box;
+    }
+    if (def.kind === 'number') {
+      const cur = get();
+      const inp = el('input', 'input');
+      inp.type = 'number';
+      if (def.attrs) Object.keys(def.attrs).forEach((k) => inp.setAttribute(k, def.attrs[k]));
+      inp.placeholder = def.placeholder || '';
+      inp.value = (cur === undefined || cur === null) ? '' : cur;
+      inp.addEventListener('input', () => {
+        const raw = inp.value.trim();
+        setVal(raw === '' ? '' : Number(raw));
+      });
+      return inp;
+    }
+    const cur = get();
+    const sel = document.createElement('select');
+    sel.className = 'input';
+    (def.options || []).forEach(([val, label]) => {
+      const op = document.createElement('option');
+      op.value = val; op.textContent = label; sel.appendChild(op);
+    });
+    const curStr = (cur === undefined || cur === null) ? '' : String(cur);
+    if (!Array.from(sel.options).some((o) => o.value === curStr)) {
+      const op = document.createElement('option');
+      op.value = curStr; op.textContent = curStr || '默认'; sel.appendChild(op);
+    }
+    sel.value = curStr;
+    sel.addEventListener('change', () => setVal(sel.value));
+    return sel;
+  }
+
+  function buildTheme(panel) {
+    const t = data.theme = (data.theme && typeof data.theme === 'object') ? data.theme : {};
+    Object.keys(DEFAULT_THEME).forEach((k) => {
+      if (t[k] === undefined || t[k] === null) t[k] = clone(DEFAULT_THEME[k]);
+    });
+    if (!t.overrides || typeof t.overrides !== 'object' || Array.isArray(t.overrides)) t.overrides = {};
+
+    /* 1. 全局配色 */
+    panel.append(el('h2', 'sec-title', '🎨 全局配色'));
+    const cCard = el('div', 'card');
+    const cBody = el('div', 'card-body');
+    cBody.append(formGrid(THEME_COLOR_FIELDS.map(([key, label, hint]) => fieldBox(label, colorCtl(t, key), hint ? { hint } : null))));
+    cCard.append(cBody);
+    panel.append(cCard);
+
+    /* 2. 字体与布局 */
+    panel.append(el('h2', 'sec-title', '🔤 字体与布局'));
+    const fCard = el('div', 'card');
+    const fBody = el('div', 'card-body');
+
+    const fontInput = textControl(t, 'fontFamily', { list: 'font-presets', placeholder: "留空 = 默认；例：'Songti SC', 'SimSun', serif" });
+
+    const radiusRange = document.createElement('input');
+    radiusRange.type = 'range'; radiusRange.min = '0'; radiusRange.max = '1.6'; radiusRange.step = '0.05';
+    radiusRange.className = 'range';
+    const radiusVal = el('span', 'range-val', '');
+    const fmtRadius = () => {
+      const v = Number(t.radiusScale);
+      radiusVal.textContent = v === 1 ? '1（默认）' : v === 0 ? '0（全直角）' : String(v);
+    };
+    radiusRange.value = t.radiusScale === undefined ? 1 : t.radiusScale;
+    fmtRadius();
+    radiusRange.addEventListener('input', () => { t.radiusScale = Number(radiusRange.value); fmtRadius(); touch(); });
+    const radiusBox = el('div', 'range-row');
+    radiusBox.append(radiusRange, radiusVal);
+
+    const cwInput = textControl(t, 'containerWidth', { type: 'number', number: true, min: 900, max: 1600 });
+    cwInput.placeholder = '1240';
+    const hhInput = textControl(t, 'headerHeight', { type: 'number', number: true, min: 52, max: 110 });
+    hhInput.placeholder = '72';
+
+    fBody.append(formGrid([
+      fieldBox('页面字体（fontFamily）', fontInput, { full: true, hint: '点输入框可选预设字体，也可自己填 CSS 字体名；留空 = 默认（Manrope + 苹方/雅黑）' }),
+      fieldBox('圆角倍率（radiusScale）：0 = 全部直角，1 = 默认，1.6 = 很圆', radiusBox, { full: true }),
+      fieldBox('内容区最大宽度（px）', cwInput),
+      fieldBox('顶部导航高度（px）', hhInput)
+    ]));
+    fCard.append(fBody);
+    panel.append(fCard);
+
+    /* 3. 组件样式 */
+    panel.append(el('h2', 'sec-title', '🧩 组件样式（颜色 / 大小 / 字重 / 下划线 / 对齐 / 圆角 / 位置）'));
+    panel.append(el('p', 'tab-hint', '每一项都是「不填 = 用默认样式」。点标题展开，改完点右上角保存，刷新首页看效果。'));
+
+    THEME_TARGETS.forEach((tg) => {
+      const ov = t.overrides[tg.key];
+      const hasOv = !!(ov && typeof ov === 'object' && Object.keys(ov).length);
+      const card = el('div', 'card is-collapsed');
+      const head = el('div', 'card-head');
+      const left = el('div', 'card-head-left');
+      left.append(el('span', 'chev', '▸'), el('span', 'card-name', tg.name));
+      if (tg.hint) left.append(el('span', 'field-hint inline', tg.hint));
+      if (hasOv) left.append(el('span', 'badge', '已自定义'));
+      const acts = el('div', 'card-acts');
+      const resetBtn = actionBtn('清除', 'ghost small', () => {
+        delete t.overrides[tg.key];
+        touch(); renderTab();
+      });
+      if (!hasOv) resetBtn.disabled = true;
+      acts.append(resetBtn);
+      head.append(left, acts);
+      head.addEventListener('click', (e) => {
+        if (e.target.closest('.card-acts')) return;
+        card.classList.toggle('is-collapsed');
+      });
+      const body = el('div', 'card-body');
+      const grid = el('div', 'form-grid');
+      tg.props.forEach((prop) => {
+        const def = PROP_DEFS[prop];
+        grid.append(fieldBox(def.label, overrideCtl(t, tg.key, prop, def)));
+      });
+      body.append(grid);
+      card.append(head, body);
+      panel.append(card);
+    });
+
+    /* 4. 自定义 CSS */
+    panel.append(el('h2', 'sec-title', '🧪 自定义 CSS（高级，可选）'));
+    const cssCard = el('div', 'card');
+    const cssBody = el('div', 'card-body');
+    const cssArea = textControl(t, 'customCss', { multiline: true, rows: 6 });
+    cssArea.placeholder = "例：\n.btn-primary { border-radius: 999px; }\n.footer-stats strong { font-size: 26px; }\n.hero-side h3 { letter-spacing: 1px; }";
+    cssBody.append(fieldBox('会原样注入页面（加载在最后，可覆盖任何样式）', cssArea, { full: true, hint: '不熟悉 CSS 可以留空；常见的颜色/字号/下划线/位置在上面的组件样式里都能改' }));
+    cssCard.append(cssBody);
+    panel.append(cssCard);
+
+    /* 5. 恢复默认 */
+    const foot = el('div', 'theme-foot');
+    foot.append(actionBtn('↺ 恢复默认外观', 'ghost small', () => {
+      if (!confirm('确定把颜色、字体、圆角、组件样式和自定义 CSS 全部恢复默认吗？')) return;
+      data.theme = clone(DEFAULT_THEME);
+      touch(); renderTab();
+    }));
+    panel.append(foot);
+  }
+
+  /* ---------- 版面 / 图层（layout） ---------- */
+  const BUILTIN_META = {
+    hero: { name: '首屏轮播', tab: 'hero', tip: '首屏大图轮播 + 右侧快讯 / 截止提醒。内容在「首屏轮播」分区修改。' },
+    quick: { name: '快捷入口', tab: 'categories', tip: '一行赛道图标导航。内容在「赛道分类」分区修改。' },
+    competitions: { name: '竞赛推荐', tab: 'competitions', tip: '筛选栏 + 竞赛卡片。内容在「竞赛」分区修改。' },
+    insights: { name: '资讯榜单', tab: 'guides', tip: '干货文章 + 高校榜单 + 组队招募。内容在「干货展示 / 文章 / 榜单 / 组队」分区修改。' }
+  };
+  let clipboard = null;              // { mode: 'copy' | 'cut', node }
+  const collapsedGroups = new Set(); // 折叠的文件夹 id
+  const openProps = new Set();       // 展开属性面板的板块 id
+  let blockSeq = 0;
+
+  function defaultLayout() {
+    return [
+      { id: 'blk-hero', type: 'hero', name: '首屏轮播', visible: true },
+      { id: 'blk-quick', type: 'quick', name: '快捷入口', visible: true },
+      { id: 'blk-competitions', type: 'competitions', name: '竞赛推荐', visible: true },
+      { id: 'blk-insights', type: 'insights', name: '资讯榜单', visible: true }
+    ];
+  }
+  function newBlockId(prefix) { blockSeq += 1; return prefix + '-' + Date.now().toString(36) + blockSeq.toString(36); }
+
+  function newCustomBlock() {
+    return {
+      id: newBlockId('blk'), type: 'custom', name: '新板块', visible: true,
+      props: {
+        html: '<h2>板块标题</h2>\n<p>在这里写这段介绍文字，可以直接修改。</p>',
+        background: '#FFFFFF', color: '#3D4450', fontSize: 15,
+        paddingTop: 56, paddingBottom: 56, maxWidth: 1240, align: 'left'
+      }
+    };
+  }
+  function newGroupBlock() {
+    return {
+      id: newBlockId('grp'), type: 'group', name: '新文件夹', visible: true,
+      props: { background: '', paddingTop: 0, paddingBottom: 0, paddingLeft: 0, paddingRight: 0, radius: 0, maxWidth: 0 },
+      children: []
+    };
+  }
+
+  function findParentArr(nodes, target) {
+    if (!Array.isArray(nodes)) return null;
+    if (nodes.includes(target)) return nodes;
+    for (const n of nodes) {
+      if (n && Array.isArray(n.children)) {
+        const found = findParentArr(n.children, target);
+        if (found) return found;
+      }
+    }
+    return null;
+  }
+  function removeFromTree(nodes, target) {
+    const arr = findParentArr(nodes, target);
+    if (!arr) return false;
+    arr.splice(arr.indexOf(target), 1);
+    return true;
+  }
+  function isInside(node, ancestor) {
+    if (node === ancestor) return true;
+    if (ancestor && Array.isArray(ancestor.children)) return ancestor.children.some((c) => isInside(node, c));
+    return false;
+  }
+  function cloneWithNewIds(node) {
+    const c = clone(node);
+    const reId = (n) => {
+      if (!n || typeof n !== 'object') return;
+      if (n.type === 'custom') n.id = newBlockId('blk');
+      if (n.type === 'group') { n.id = newBlockId('grp'); (n.children || []).forEach(reId); }
+    };
+    reId(c);
+    return c;
+  }
+  function moveNode(node, dir) {
+    const arr = findParentArr(data.layout, node);
+    if (!arr) return;
+    const i = arr.indexOf(node);
+    const j = i + dir;
+    if (j < 0 || j >= arr.length) return;
+    arr.splice(j, 0, arr.splice(i, 1)[0]);
+    touch(); renderTab();
+  }
+  function pasteInto(containerNode) {
+    if (!clipboard) { toast('还没有复制或剪切任何板块', 'err'); return; }
+    if (containerNode && !Array.isArray(containerNode.children)) containerNode.children = [];
+    const target = containerNode ? containerNode.children : data.layout;
+    if (clipboard.mode === 'cut') {
+      const node = clipboard.node;
+      if (containerNode && isInside(containerNode, node)) {
+        alert('不能把文件夹粘贴到它自己或它的子文件夹里。');
+        return;
+      }
+      removeFromTree(data.layout, node);
+      target.push(node);
+      clipboard = null;
+      toast('已移动到这里', 'ok');
+    } else {
+      target.push(cloneWithNewIds(clipboard.node));
+      toast('已粘贴到这里', 'ok');
+    }
+    touch(); renderTab();
+  }
+
+  function lbtn(text, title, fn, disabled, cls) {
+    const b = el('button', 'lyr-btn' + (cls ? ' ' + cls : ''), text);
+    b.type = 'button';
+    b.title = title || '';
+    if (disabled) b.disabled = true;
+    b.addEventListener('click', (e) => { e.stopPropagation(); fn(); });
+    return b;
+  }
+  function numCtl(obj, key, placeholder) {
+    const inp = el('input', 'input');
+    inp.type = 'number';
+    inp.placeholder = placeholder || '';
+    const cur = obj[key];
+    inp.value = (cur === undefined || cur === null) ? '' : cur;
+    inp.addEventListener('input', () => {
+      obj[key] = inp.value === '' ? 0 : Number(inp.value);
+      touch();
+    });
+    return inp;
+  }
+
+  function buildNodeProps(node, isGroup, isCustom, meta) {
+    const box = el('div', 'lyr-props');
+    if (!isGroup && !isCustom) {
+      const row = el('div', 'lyr-builtin');
+      row.append(el('div', 'field-hint', meta.tip || ''));
+      const tabDef = TABS.find((t) => t.id === meta.tab);
+      row.append(actionBtn('去「' + (tabDef ? tabDef.label : '') + '」改内容 →', 'ghost small', () => { currentTab = meta.tab; renderTab(); }));
+      box.append(row);
+      return box;
+    }
+    const props = node.props = (node.props && typeof node.props === 'object') ? node.props : {};
+    const fields = [];
+    fields.push(fieldBox('板块名称（只显示在图层里）', textControl(node, 'name', { placeholder: isGroup ? '如：专题活动区' : '如：合作品牌' })));
+    if (isCustom) {
+      fields.push(fieldBox('内容（可用 HTML：<h2> <h3> <p> <ul><li> <img> <a> <strong>）', textControl(props, 'html', { multiline: true, rows: 6 }), { full: true, hint: '直接写文字也可以；图片写法：<img src="assets/img/xxx.jpg" width="600">' }));
+      fields.push(fieldBox('背景颜色', colorCtl(props, 'background', '#FFFFFF')));
+      fields.push(fieldBox('文字颜色', colorCtl(props, 'color', '#3D4450')));
+      fields.push(fieldBox('字号（px，作用于整段文字）', numCtl(props, 'fontSize', '15')));
+      fields.push(fieldBox('对齐方式', selectControl(props, 'align', [{ value: 'left', label: '左对齐' }, { value: 'center', label: '居中' }, { value: 'right', label: '右对齐' }])));
+      fields.push(fieldBox('上内边距（px）', numCtl(props, 'paddingTop', '56')));
+      fields.push(fieldBox('下内边距（px）', numCtl(props, 'paddingBottom', '56')));
+      fields.push(fieldBox('内容最大宽度（px，0 = 跟随全站容器）', numCtl(props, 'maxWidth', '1240')));
+    } else {
+      fields.push(fieldBox('背景颜色（留空 = 透明）', colorCtl(props, 'background', '留空 = 透明')));
+      fields.push(fieldBox('圆角（px）', numCtl(props, 'radius', '0')));
+      fields.push(fieldBox('上内边距（px）', numCtl(props, 'paddingTop', '0')));
+      fields.push(fieldBox('下内边距（px）', numCtl(props, 'paddingBottom', '0')));
+      fields.push(fieldBox('左内边距（px）', numCtl(props, 'paddingLeft', '0')));
+      fields.push(fieldBox('右内边距（px）', numCtl(props, 'paddingRight', '0')));
+      fields.push(fieldBox('最大宽度（px，0 = 全宽）', numCtl(props, 'maxWidth', '0')));
+    }
+    box.append(formGrid(fields));
+    return box;
+  }
+
+  function buildNode(node, idx, siblings) {
+    const isGroup = node.type === 'group';
+    const meta = BUILTIN_META[node.type];
+    const isBuiltin = !!meta;
+    const isCustom = node.type === 'custom';
+    const hidden = node.visible === false;
+    const isCut = clipboard && clipboard.mode === 'cut' && clipboard.node === node;
+
+    const box = el('div', 'lyr-node');
+    const row = el('div', 'lyr-row' + (isCut ? ' is-cut' : '') + (node.id && openProps.has(node.id) ? ' is-open' : ''));
+
+    if (isGroup) {
+      const chev = el('button', 'lyr-chev', (node.id && collapsedGroups.has(node.id)) ? '▸' : '▾');
+      chev.type = 'button';
+      chev.title = '折叠 / 展开文件夹';
+      chev.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (collapsedGroups.has(node.id)) collapsedGroups.delete(node.id); else collapsedGroups.add(node.id);
+        touch(); renderTab();
+      });
+      row.append(chev);
+    } else {
+      row.append(el('span', 'lyr-chev is-dot', '•'));
+    }
+    row.append(el('span', 'lyr-num', String(idx + 1)));
+
+    const name = el('span', 'lyr-name', node.name || (isBuiltin ? meta.name : isGroup ? '未命名文件夹' : '未命名板块'));
+    name.title = '双击重命名';
+    name.addEventListener('dblclick', (e) => {
+      e.stopPropagation();
+      const v = prompt('给这个板块起个名字：', node.name || '');
+      if (v !== null) { node.name = v.trim() || node.name; touch(); renderTab(); }
+    });
+    row.append(name);
+
+    const badges = el('span', 'lyr-badges');
+    badges.append(el('span', 'badge ' + (isGroup ? 'badge--folder' : 'badge--plain'), isGroup ? '文件夹' : isBuiltin ? '内置' : '自定义'));
+    if (hidden) badges.append(el('span', 'badge badge--off', '已隐藏'));
+    if (isCut) badges.append(el('span', 'badge badge--warn', '待粘贴'));
+    if (isGroup) badges.append(el('span', 'badge badge--plain', (Array.isArray(node.children) ? node.children.length : 0) + ' 项'));
+    row.append(badges);
+
+    const acts = el('div', 'lyr-acts');
+    if (isGroup) {
+      acts.append(
+        lbtn('＋板块', '在文件夹里新建一个自定义板块', () => {
+          const b = newCustomBlock();
+          (node.children = Array.isArray(node.children) ? node.children : []).push(b);
+          collapsedGroups.delete(node.id);
+          openProps.add(b.id);
+          touch(); renderTab();
+        }, false, 'is-text'),
+        lbtn('＋文件夹', '在文件夹里新建一个子文件夹', () => {
+          const g = newGroupBlock();
+          (node.children = Array.isArray(node.children) ? node.children : []).push(g);
+          collapsedGroups.delete(node.id);
+          openProps.add(g.id);
+          touch(); renderTab();
+        }, false, 'is-text'),
+        lbtn('粘贴', '把已复制 / 剪切的板块粘贴进这个文件夹', () => pasteInto(node), !clipboard, 'is-text')
+      );
+    }
+    acts.append(
+      lbtn('↑', '上移', () => moveNode(node, -1), idx === 0),
+      lbtn('↓', '下移', () => moveNode(node, 1), idx === siblings.length - 1),
+      lbtn('⧉', isBuiltin ? '内置板块不能复制（可以剪切移动）' : '复制这个板块', () => {
+        clipboard = { mode: 'copy', node: cloneWithNewIds(node) };
+        toast('已复制，点目标文件夹的「粘贴」或「粘贴到最外层」');
+        renderTab();
+      }, isBuiltin),
+      lbtn('✂', '剪切（然后粘贴到目标位置）', () => {
+        clipboard = { mode: 'cut', node };
+        toast('已剪切，点目标文件夹的「粘贴」或「粘贴到最外层」');
+        renderTab();
+      }),
+      lbtn(hidden ? '🚫' : '👁', hidden ? '点击显示这个板块' : '点击隐藏这个板块（不删除）', () => {
+        node.visible = hidden;
+        touch(); renderTab();
+      }),
+      lbtn('✕', '删除这个板块', () => {
+        const nm = node.name || (isBuiltin ? meta.name : '这一项');
+        const msg = isBuiltin
+          ? '确定把内置板块「' + nm + '」从版面中移除吗？\n（只是不在页面显示，内容不会丢失，可用「恢复默认版面」找回）'
+          : '确定删除「' + nm + '」吗？' + (isGroup ? '\n文件夹里的子板块也会一起删除。' : '');
+        if (!confirm(msg)) return;
+        removeFromTree(data.layout, node);
+        if (clipboard && clipboard.mode === 'cut' && clipboard.node === node) clipboard = null;
+        touch(); renderTab();
+      })
+    );
+    row.append(acts);
+
+    row.addEventListener('click', (e) => {
+      if (e.target.closest('.lyr-acts') || e.target.closest('.lyr-chev')) return;
+      if (!node.id) return;
+      if (openProps.has(node.id)) openProps.delete(node.id); else openProps.add(node.id);
+      touch(); renderTab();
+    });
+    box.append(row);
+
+    if (node.id && openProps.has(node.id)) box.append(buildNodeProps(node, isGroup, isCustom, meta));
+
+    if (isGroup && !(node.id && collapsedGroups.has(node.id))) {
+      const kids = el('div', 'lyr-children');
+      renderNodes(kids, Array.isArray(node.children) ? node.children : []);
+      box.append(kids);
+    }
+    return box;
+  }
+
+  function renderNodes(parentEl, nodes) {
+    if (!Array.isArray(nodes) || !nodes.length) {
+      parentEl.append(el('div', 'lyr-empty', '（空文件夹）点上方「＋板块」「＋文件夹」新建，或把已有板块剪切 / 复制后点「粘贴」放进来'));
+      return;
+    }
+    nodes.forEach((node, idx) => {
+      if (!node || typeof node !== 'object') return;
+      parentEl.append(buildNode(node, idx, nodes));
+    });
+  }
+
+  function buildLayout(panel) {
+    if (!Array.isArray(data.layout)) data.layout = defaultLayout();
+
+    const bar = el('div', 'lyr-toolbar');
+    bar.append(
+      actionBtn('＋ 新建板块', 'primary small', () => {
+        const b = newCustomBlock();
+        data.layout.push(b);
+        openProps.add(b.id);
+        touch(); renderTab();
+      }),
+      actionBtn('＋ 新建文件夹', 'ghost small', () => {
+        const g = newGroupBlock();
+        data.layout.push(g);
+        openProps.add(g.id);
+        touch(); renderTab();
+      }),
+      actionBtn('⬇ 粘贴到最外层', 'ghost small', () => pasteInto(null)),
+      actionBtn('↺ 恢复默认版面', 'ghost small', () => {
+        if (!confirm('确定恢复默认版面吗？自定义板块、文件夹和拼接顺序都会还原（其他分区的内容不受影响）。')) return;
+        data.layout = defaultLayout();
+        clipboard = null;
+        touch(); renderTab();
+      })
+    );
+    panel.append(bar);
+
+    if (clipboard) {
+      const st = el('div', 'lyr-clip');
+      st.append(el('span', '', (clipboard.mode === 'cut' ? '✂ 已剪切「' : '⧉ 已复制「') + (clipboard.node.name || '未命名') + '」：到目标文件夹点「粘贴」，或点上方「粘贴到最外层」。'));
+      st.append(actionBtn('取消', 'ghost small', () => { clipboard = null; renderTab(); }));
+      panel.append(st);
+    } else {
+      panel.append(el('p', 'tab-hint', '像文件夹一样管理：用「＋ 新建文件夹」建分组，把板块 ✂ 剪切 / ⧉ 复制后「粘贴」进去；文件夹里还能再建文件夹。↑ ↓ 调顺序，👁 隐藏/显示，✕ 删除，双击名字重命名，点一行展开属性（颜色 / 边距等）。'));
+    }
+
+    const tree = el('div', 'lyr-tree');
+    renderNodes(tree, data.layout);
+    panel.append(tree);
+    panel.append(el('p', 'tab-hint', '页脚固定在页面最底部，不参与图层排版；页脚的文案和样式请到「页脚」分区修改。'));
+  }
+
+  const builders = {
+    site: buildSite,
+    theme: buildTheme,
+    layout: buildLayout,
+    categories: buildCategories,
+    sections: buildSections,
+    hero: buildHero,
+    competitions: buildCompetitions,
+    guides: buildGuides,
+    articles: buildArticles,
+    ranking: buildRanking,
+    teams: buildTeams,
+    search: buildSearch,
+    footer: buildFooter
+  };
+
+  function renderTab() {
+    panelEl.innerHTML = '';
+    const def = TABS.find((t) => t.id === currentTab) || TABS[0];
+    const head = el('div', 'tab-head');
+    head.append(el('h1', 'tab-title', def.label), el('p', 'tab-desc', def.desc));
+    head.append(el('p', 'tab-note', '改完点右上角「保存到 content.js」→ 刷新已打开的首页即可看到更新（保存时会自动备份上一版）。'));
+    panelEl.append(head);
+    if (builders[currentTab]) builders[currentTab](panelEl);
+    renderTabs();
+    updateStatus();
+  }
+
+  /* =========================================================
+     4. 检查 & 保存
+     ========================================================= */
+  function showIssues(issues) {
+    issuesEl.innerHTML = '';
+    issuesEl.hidden = false;
+    const hasErr = issues.some((i) => i.level === 'error');
+    issuesEl.className = 'issues' + (hasErr ? ' err' : '');
+    const head = el('div', 'issues-head');
+    if (!issues.length) {
+      head.append(el('span', '', '✅ 检查通过：内容没有问题'));
+    } else {
+      const e = issues.filter((i) => i.level === 'error').length;
+      const w = issues.filter((i) => i.level === 'warn').length;
+      head.append(el('span', '', `检查结果：${e} 个错误 · ${w} 条提醒`));
+    }
+    const close = actionBtn('关闭', 'ghost small', () => { issuesEl.hidden = true; });
+    head.append(el('span', 'sp', ''), close);
+    issuesEl.append(head);
+    if (issues.length) {
+      const ul = document.createElement('ul');
+      issues.forEach((i) => ul.append(el('li', i.level, i.msg)));
+      issuesEl.append(ul);
+    }
+  }
+
+  async function onCheck() {
+    const issues = validate();
+    showIssues(issues);
+    if (!issues.length) toast('检查通过，可以保存', 'ok');
+    else issuesEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  /* ---- IndexedDB：记住上次选的网站文件夹 ---- */
+  const IDB_NAME = 'orange-editor-db', IDB_STORE = 'handles';
+  function openDB() {
+    return new Promise((resolve, reject) => {
+      const r = indexedDB.open(IDB_NAME, 1);
+      r.onupgradeneeded = () => { r.result.createObjectStore(IDB_STORE); };
+      r.onsuccess = () => resolve(r.result);
+      r.onerror = () => reject(r.error);
+    });
+  }
+  async function idbGet(key) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+      tx.onsuccess = () => resolve(tx.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbSet(key, value) {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put(value, key);
+      tx.onsuccess = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function fallbackDownload(text) {
+    const blob = new Blob([text], { type: 'text/javascript;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'content.js';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800);
+    alert('浏览器没有允许直接写文件，已把新的 content.js 下载好了。\n\n接下来：\n1. 打开「下载」文件夹\n2. 把 content.js 拖到网站文件夹（和 index.html 同一个文件夹）\n3. 弹窗选「替换」\n4. 刷新首页即可看到更新');
+  }
+
+  async function writeToDisk(text) {
+    if (typeof window.showDirectoryPicker !== 'function') {
+      fallbackDownload(text);
+      return 'downloaded';
+    }
+    try {
+      let dir = null;
+      try { dir = await idbGet('siteDir'); } catch (e) { dir = null; }
+      if (dir) {
+        let perm = await dir.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') perm = await dir.requestPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') dir = null;
+      }
+      if (!dir) {
+        dir = await window.showDirectoryPicker({ id: 'orange-site', mode: 'readwrite' });
+        let exists = true;
+        try { await dir.getFileHandle('content.js'); } catch (e) { exists = false; }
+        if (!exists) {
+          alert('这个文件夹里没有 content.js。\n请选择包含 index.html 和 content.js 的网站文件夹。');
+          return 'cancelled';
+        }
+        try { await idbSet('siteDir', dir); } catch (e) { /* 忽略 */ }
+      }
+      /* 先备份上一版（用上次保存的 JSON） */
+      try {
+        const stamp = nowStamp();
+        const prev = JSON.parse(lastSavedJSON);
+        const bh = await dir.getFileHandle('content.backup-' + stamp + '.js', { create: true });
+        const bw = await bh.createWritable();
+        await bw.write(serialize(prev, '备份 · ' + stamp));
+        await bw.close();
+      } catch (e) { /* 备份失败不影响保存 */ }
+
+      const fh = await dir.getFileHandle('content.js', { create: true });
+      const w = await fh.createWritable();
+      await w.write(text);
+      await w.close();
+      return 'saved';
+    } catch (e) {
+      if (e && e.name === 'AbortError') return 'cancelled';
+      console.warn('[editor] 直接写入失败，改用下载方式：', e && e.name, e && e.message);
+      fallbackDownload(text);
+      return 'downloaded';
+    }
+  }
+
+  /* ---- 在线模式：保存到服务器（yijnsim.com 在线编辑器） ---- */
+  function enableRemoteMode() {
+    remoteMode = true;
+    const btn = $('#btnSave');
+    if (btn) btn.textContent = '保存到服务器';
+  }
+
+  async function saveToServer(text) {
+    const tryPost = (pw) => fetch('/api/save', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Password': pw },
+      body: JSON.stringify({ content: text })
+    });
+    let pw = '';
+    try { pw = localStorage.getItem('orange-admin-pw') || ''; } catch (e) { pw = ''; }
+    if (!pw) {
+      pw = prompt('请输入保存密码（第一次需要，之后会记住）：');
+      if (!pw) return false;
+    }
+    try {
+      let res = await tryPost(pw);
+      if (res.status === 401) {
+        try { localStorage.removeItem('orange-admin-pw'); } catch (e) { /* 忽略 */ }
+        const pw2 = prompt('密码不正确，请重新输入：');
+        if (!pw2) { toast('密码不正确，没有保存', 'err'); return false; }
+        res = await tryPost(pw2);
+        if (res.status === 401) { toast('密码不正确，没有保存', 'err'); return false; }
+        pw = pw2;
+      }
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) {
+        try { localStorage.setItem('orange-admin-pw', pw); } catch (e) { /* 忽略 */ }
+        toast('已保存到服务器（' + (j.savedAt || '') + '），刷新 boosbiz.com 即可看到', 'ok');
+        return true;
+      }
+      toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      return false;
+    } catch (e) {
+      toast('保存失败：网络错误，请稍后重试', 'err');
+      return false;
+    }
+  }
+
+  async function onSave() {
+    const issues = validate();
+    showIssues(issues);
+    const errs = issues.filter((i) => i.level === 'error');
+    if (errs.length) {
+      toast('有 ' + errs.length + ' 个错误，请先修正再保存', 'err');
+      issuesEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      return;
+    }
+    if (issues.length && !confirm('有 ' + issues.length + ' 条提醒（不算错误），仍要保存吗？')) return;
+
+    const text = serialize(data);
+    if (remoteMode) {
+      const ok = await saveToServer(text);
+      if (ok) { lastSavedJSON = JSON.stringify(data); updateStatus(); }
+      return;
+    }
+    const result = await writeToDisk(text);
+    if (result === 'saved' || result === 'downloaded') {
+      lastSavedJSON = JSON.stringify(data);
+      updateStatus();
+      toast(result === 'saved' ? '已保存到 content.js，刷新首页即可看到更新' : '已下载新的 content.js，请拖到网站文件夹替换原文件', 'ok');
+    }
+  }
+
+  /* =========================================================
+     5. 顶部按钮 & 初始化
+     ========================================================= */
+  $('#btnCheck').addEventListener('click', onCheck);
+  $('#btnSave').addEventListener('click', onSave);
+  $('#btnPreview').addEventListener('click', () => {
+    window.open(remoteMode ? 'https://boosbiz.com/' : 'index.html', '_blank');
+  });
+
+  window.addEventListener('beforeunload', (e) => {
+    if (dirty()) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  renderTab();
+
+  /* 探测是否部署在服务器上（yijnsim.com 在线编辑器 → 保存走 /api/save） */
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    fetch('/api/ping', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => { if (j && j.ok && j.service === 'boosbiz-editor') enableRemoteMode(); })
+      .catch(() => {});
+  }
+
+  /* 供自动化测试 / 控制台调试使用 */
+  window.ContentEditor = {
+    serialize: () => serialize(data),
+    validate: () => validate(),
+    getData: () => data,
+    setData: (d) => { data = d; renderTab(); },
+    render: renderTab
+  };
+})();
+</script>
+</body>
+</html>
