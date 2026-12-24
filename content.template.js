@@ -19,13 +19,13 @@ window.SITE_CONTENT = {
 
   /* 2. 赛道分类（可删减；新增时 key 用小写英文，cls 建议沿用内置配色类） */
   categories: [
-    { key: 'engineering', label: '工科', icon: 'cpu', cls: 'cat-engineering', cover: 'assets/img/cover-challenge.jpg' },
-    { key: 'business', label: '商科', icon: 'briefcase', cls: 'cat-business', cover: 'assets/img/cover-business.jpg' },
-    { key: 'math', label: '数学建模', icon: 'sigma', cls: 'cat-math', cover: 'assets/img/cover-math.jpg' },
-    { key: 'code', label: '程序设计', icon: 'code', cls: 'cat-code', cover: 'assets/img/cover-compdesign.jpg' },
-    { key: 'art', label: '艺术', icon: 'palette', cls: 'cat-art', cover: 'assets/img/cover-ad.jpg' },
-    { key: 'practice', label: '社会实践', icon: 'flag', cls: 'cat-practice', cover: 'assets/img/cover-practice.jpg' },
-    { key: 'innovation', label: '创新创业', icon: 'rocket', cls: 'cat-innovation', cover: 'assets/img/cover-innovation.jpg' }
+    { key: 'engineering', label: '工科', icon: 'cpu', cls: 'cat-engineering', cover: 'assets/img/cover-challenge.webp' },
+    { key: 'business', label: '商科', icon: 'briefcase', cls: 'cat-business', cover: 'assets/img/cover-business.webp' },
+    { key: 'math', label: '数学建模', icon: 'sigma', cls: 'cat-math', cover: 'assets/img/cover-math.webp' },
+    { key: 'code', label: '程序设计', icon: 'code', cls: 'cat-code', cover: 'assets/img/cover-compdesign.webp' },
+    { key: 'art', label: '艺术', icon: 'palette', cls: 'cat-art', cover: 'assets/img/cover-ad.webp' },
+    { key: 'practice', label: '社会实践', icon: 'flag', cls: 'cat-practice', cover: 'assets/img/cover-practice.webp' },
+    { key: 'innovation', label: '创新创业', icon: 'rocket', cls: 'cat-innovation', cover: 'assets/img/cover-innovation.webp' }
   ],
 
   /* 3. 各区块标题与提示文案（{featured} {total} {count} 会自动替换为数量） */
@@ -63,7 +63,7 @@ window.SITE_CONTENT = {
           { icon: 'users', text: '团队赛 3 人' },
           { icon: 'coin', text: '免报名费' }
         ],
-        image: 'assets/img/banner-1.jpg',
+        image: 'assets/img/banner-1.webp',
         imageAlt: '轮播图说明文字',
         theme: 'warm',                    // 可省略；'cool' 为冷色调蒙层
         flip: false                       // 可省略；true 为图片水平翻转
@@ -85,7 +85,7 @@ window.SITE_CONTENT = {
       mode: '线上',                       // 线上 / 线下 / 线上线下
       fee: 0,                             // 0 = 免费；数字 = 报名费
       feeUnit: '队',                      // 可省略；报名费单位
-      cover: 'assets/img/cover-business.jpg',
+      cover: 'assets/img/cover-business.webp',
       deadline: '2027-06-30',             // 固定截止日期（当天 23:59:59 截止）
       // deadlineInDays: 14,              // 或：从今天起第 14 天截止（二选一，都写时优先 deadline）
       opened: '2026-12-01',               // 可省略；报名开始日期，或改用 openedDaysAgo: 7
@@ -117,7 +117,7 @@ window.SITE_CONTENT = {
       date: '12.15',
       read: '1.0 万阅读',
       readTime: '6 分钟阅读',
-      cover: 'assets/img/guide-feature.jpg',
+      cover: 'assets/img/guide-feature.webp',
       coverAlt: '封面图说明',
       excerpt: '大卡片上的一句话摘要。',
       lead: '正文导语。',

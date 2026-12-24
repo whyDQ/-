@@ -590,7 +590,7 @@
     const box = el('div', 'img-ctl');
     const input = el('input', 'input');
     input.value = obj[key] || '';
-    input.placeholder = 'assets/img/xxx.jpg';
+    input.placeholder = '/assets/img/xxx.webp';
     const img = el('img', 'img-thumb');
     img.alt = '';
     const refresh = () => {
@@ -804,7 +804,7 @@
       startCollapsed: false,
       title: (c) => (c && (c.label || c.key)) || '(未命名赛道)',
       tag: (c) => (c && c.key) || null,
-      blank: () => ({ key: '', label: '', icon: 'sparkles', cls: 'cat-all', cover: 'assets/img/cover-business.jpg' }),
+      blank: () => ({ key: '', label: '', icon: 'sparkles', cls: 'cat-all', cover: 'assets/img/cover-business.webp' }),
       body: (c) => formGrid([
         fieldBox('key（英文小写，唯一）', textControl(c, 'key'), { hint: '竞赛的 catKey / categories 会引用它，不能填 all' }),
         fieldBox('显示名称（label）', textControl(c, 'label')),
@@ -900,7 +900,7 @@
         titleHtml: '赛事名称<br><em>亮点</em>',
         desc: '',
         meta: [{ icon: 'pin', text: '' }, { icon: 'users', text: '团队赛 3–5 人' }, { icon: 'coin', text: '免报名费' }],
-        image: 'assets/img/banner-1.jpg',
+        image: 'assets/img/banner-1.webp',
         imageAlt: ''
       }),
       body: (s) => {
@@ -1054,7 +1054,7 @@
         const catKey = first.key || 'business';
         return {
           id: '', title: '', organizer: '', catKey, categories: [catKey], mode: '线上', fee: 0,
-          cover: first.cover || 'assets/img/cover-business.jpg',
+          cover: first.cover || 'assets/img/cover-business.webp',
           deadlineInDays: 14, openedDaysAgo: 0, heat: 0, featured: false, order: nextOrder,
           teamSize: '', tags: [], intro: '', highlights: [], awards: [],
           schedule: [['报名启动', '即日起开放报名'], ['报名截止', '截止日 23:59']]
@@ -1174,7 +1174,7 @@
         data.articles[k] = {
           tag: '备赛指南', tags: ['备赛指南'], title: '新文章标题', author: '橙赛编辑部', role: '编辑',
           date: '01.01', read: '0 阅读', readTime: '5 分钟阅读',
-          cover: 'assets/img/guide-plan.jpg', coverAlt: '', excerpt: '', lead: '',
+          cover: 'assets/img/guide-plan.webp', coverAlt: '', excerpt: '', lead: '',
           body: '<h3>小标题</h3>\n<p>正文段落。</p>', tip: '<strong>提示：</strong>'
         };
       },
@@ -1719,7 +1719,7 @@
     const fields = [];
     fields.push(fieldBox('板块名称（只显示在图层里）', textControl(node, 'name', { placeholder: isGroup ? '如：专题活动区' : '如：合作品牌' })));
     if (isCustom) {
-      fields.push(fieldBox('内容（可用 HTML：<h2> <h3> <p> <ul><li> <img> <a> <strong>）', textControl(props, 'html', { multiline: true, rows: 6 }), { full: true, hint: '直接写文字也可以；图片写法：<img src="assets/img/xxx.jpg" width="600">' }));
+      fields.push(fieldBox('内容（可用 HTML：<h2> <h3> <p> <ul><li> <img> <a> <strong>）', textControl(props, 'html', { multiline: true, rows: 6 }), { full: true, hint: '直接写文字也可以；图片写法：<img src="assets/img/xxx.webp" width="600">' }));
       fields.push(fieldBox('背景颜色', colorCtl(props, 'background', '#FFFFFF')));
       fields.push(fieldBox('文字颜色', colorCtl(props, 'color', '#3D4450')));
       fields.push(fieldBox('字号（px，作用于整段文字）', numCtl(props, 'fontSize', '15')));
@@ -2330,7 +2330,7 @@
           '<div class="sm-field"><label>子站标识（会出现在网址里：/s/标识/，只能用小写字母、数字、连字符）</label><input class="sm-input" id="newSlug" placeholder="例如 business-plan" maxlength="30"></div>' +
           '<div class="sm-field"><label>卡片标题</label><input class="sm-input" id="newTitle" placeholder="例如 商业计划书大赛" maxlength="60"></div>' +
           '<div class="sm-field full"><label>卡片简介（可选）</label><input class="sm-input" id="newSummary" maxlength="200" placeholder="一句话说明这个子站的内容"></div>' +
-          '<div class="sm-field"><label>封面图地址（可选：/assets/img/xxx.jpg 或 https://...）</label><input class="sm-input" id="newCover" placeholder="/assets/img/banner-1.jpg"></div>' +
+          '<div class="sm-field"><label>封面图地址（可选：/assets/img/xxx.webp 或 https://...）</label><input class="sm-input" id="newCover" placeholder="/assets/img/banner-1.webp"></div>' +
           '<div class="sm-field"><label>主题色</label><input class="sm-input" type="color" id="newColor" value="#FF6B00"></div>' +
         '</div>' +
         '<div class="sm-add-row">' +
@@ -2446,7 +2446,7 @@
       if (type === 'text') {
         inner += '<div class="sm-field full"><label>正文（每段一行，空行分段）</label><textarea class="sm-input" rows="4" data-sec="' + i + '" data-field="body">' + smEsc(sec.body || '') + '</textarea></div>';
       } else if (type === 'image') {
-        inner += '<div class="sm-field full"><label>图片地址</label><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.jpg 或 https://..."></div>' +
+        inner += '<div class="sm-field full"><label>图片地址</label><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."></div>' +
           '<div class="sm-field full"><label>图片说明（可选）</label><input class="sm-input" data-sec="' + i + '" data-field="caption" value="' + smEsc(sec.caption || '') + '"></div>';
       } else {
         const items = Array.isArray(sec.items) ? sec.items : [];
@@ -2515,7 +2515,7 @@
           '<div class="sm-field full"><label>页面描述（搜索引擎 / 分享摘要）</label><input class="sm-input" data-bind="meta.description" value="' + smEsc(meta.description || '') + '"></div>' +
           '<div class="sm-field"><label>主视觉标题</label><input class="sm-input" data-bind="hero.title" value="' + smEsc(hero.title || '') + '"></div>' +
           '<div class="sm-field"><label>主视觉副标题</label><input class="sm-input" data-bind="hero.subtitle" value="' + smEsc(hero.subtitle || '') + '"></div>' +
-          '<div class="sm-field full"><label>主视觉图片地址（可选，发布后同时作为首页卡片封面）</label><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.jpg 或 https://..."></div>' +
+          '<div class="sm-field full"><label>主视觉图片地址（可选，发布后同时作为首页卡片封面）</label><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."></div>' +
         '</div>' +
       '</div>' +
       '<div class="sm-card">' +

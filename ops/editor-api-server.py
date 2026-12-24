@@ -315,6 +315,11 @@ def scaffold_site(slug, title, summary, cover, theme_color):
         '__THEME_COLOR__': theme_color, '__VERSION__': version,
     }.items():
         index_html = index_html.replace(k, v)
+    base_css = read_text(os.path.join(DATA_DIR, 'shared', 'base.css'))
+    if base_css.strip():
+        index_html = index_html.replace('__BASE_CSS__', base_css)
+    else:
+        index_html = index_html.replace('<style>__BASE_CSS__</style>', '<link rel="stylesheet" href="/shared/base.css">')
     theme_css = template_text('site-theme.css', FALLBACK_THEME).replace('__SLUG__', slug)
     content = {
         'schemaVersion': 1,
