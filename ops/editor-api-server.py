@@ -2,6 +2,7 @@
 """boosbiz 在线内容编辑器后端
 登录 + 会话 Cookie + 多子站管理（草稿 / 发布 / 归档 / 备份 / git 提交推送）
 """
+import base64
 import datetime
 import hashlib
 import hmac
@@ -16,7 +17,7 @@ import subprocess
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import unquote, urlparse, parse_qs
+from urllib.parse import unquote, urlparse, parse_qs, quote
 
 DATA_DIR = os.environ.get('EDITOR_DATA_DIR', '/data')
 CONTENT = os.path.join(DATA_DIR, 'content.js')          # 兼容旧路径（橙赛主站已迁到 s/orange/content.js）
@@ -36,15 +37,18 @@ GIT_BRANCH = os.environ.get('EDITOR_GIT_BRANCH', 'main')
 GIT_ENABLED = os.environ.get('EDITOR_GIT_SYNC', '1') != '0'
 
 MAX_BYTES = 2 * 1024 * 1024
+MAX_READ = 12 * 1024 * 1024
+UPLOAD_MAX = 8 * 1024 * 1024
+ALLOWED_DOC_EXT = {'.pdf', '.doc', '.docx', '.xls', '.xlsx', '.ppt', '.pptx', '.zip', '.rar', '.txt', '.csv', '.jpg', '.jpeg', '.png', '.webp'}
 KEEP_BACKUPS = 40
 SESSION_SECONDS = 7 * 24 * 3600
 MAX_FAILS = 5
 LOCK_SECONDS = 300
-BUILTIN_SLUGS = {'orange'}
+BUILTIN_SLUGS = set()
 SLUG_RE = re.compile(r'^[a-z0-9](?:[a-z0-9-]{0,28}[a-z0-9])?$')
 RESERVED_SLUGS = {
     'api', 'assets', 'shared', 's', 'ops', 'editor', 'editor.html', 'index.html',
-    'sites.json', 'favicon.ico', 'portal.css', 'portal.js', 'content.js',
+    'sites.json', 'favicon.ico', 'portal.css', 'portal.js', 'content.js', 'www',
 }
 HEX_RE = re.compile(r'^#[0-9a-fA-F]{3,8}$')
 CST = datetime.timezone(datetime.timedelta(hours=8))
@@ -53,6 +57,12 @@ MIME = {
     '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.svg': 'image/svg+xml',
     '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
     '.woff': 'font/woff', '.css': 'text/css; charset=utf-8', '.js': 'application/javascript; charset=utf-8',
+    '.html': 'text/html; charset=utf-8', '.json': 'application/json; charset=utf-8',
+    '.pdf': 'application/pdf', '.txt': 'text/plain; charset=utf-8', '.csv': 'text/csv; charset=utf-8',
+    '.zip': 'application/zip', '.rar': 'application/vnd.rar',
+    '.doc': 'application/msword', '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    '.xls': 'application/vnd.ms-excel', '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    '.ppt': 'application/vnd.ms-powerpoint', '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 }
 
 _sessions = {}   # token -> (expiry_ts, password_fingerprint)
@@ -305,7 +315,7 @@ def template_text(name, fallback):
     return text if text.strip() else fallback
 
 
-def scaffold_site(slug, title, summary, cover, theme_color):
+def scaffold_site(slug, title, summary, cover, theme_color, organizer='', category='', mode='', deadline='', team_size='', tags=None):
     safe_title = html.escape(title)
     safe_desc = html.escape(summary or title)
     version = str(int(time.time()))
@@ -321,35 +331,54 @@ def scaffold_site(slug, title, summary, cover, theme_color):
     else:
         index_html = index_html.replace('<style>__BASE_CSS__</style>', '<link rel="stylesheet" href="/shared/base.css">')
     theme_css = template_text('site-theme.css', FALLBACK_THEME).replace('__SLUG__', slug)
+    tags = [str(t) for t in (tags or []) if str(t).strip()][:8]
     content = {
-        'schemaVersion': 1,
+        'schemaVersion': 2,
         'meta': {
             'slug': slug, 'title': title, 'description': summary or title,
-            'eyebrow': 'ORANGE CAMPUS · SUB-SITE',
+            'eyebrow': 'ORANGE CAMPUS · 赛事专题',
+            'organizer': organizer or '', 'category': category or '', 'mode': mode or '',
+            'deadline': deadline or '', 'teamSize': team_size or '', 'fee': 0, 'tags': tags,
         },
         'theme': {
-            'primary': theme_color, 'accent': '#FFB25E', 'bg': '#FBF8F4',
-            'ink': '#14161A', 'radius': 18, 'font': 'sans',
+            'primary': theme_color, 'accent': '#FFB25E', 'bg': '#FAF9F6',
+            'ink': '#0E0F12', 'radius': 22, 'font': 'sans',
         },
         'hero': {
             'title': title,
-            'subtitle': summary or '这里将展示本专题的最新内容。',
+            'subtitle': summary or '这里将展示本场赛事的详细介绍、赛程、规则与官方文件。',
             'image': cover or '',
         },
         'sections': [
             {
-                'id': 'intro', 'type': 'text', 'title': '专题介绍',
-                'body': '请在编辑器里把这段文字改成本专题的介绍。保存草稿不会影响线上，点击「发布上线」后访客即可看到最新内容。',
-            },
-            {
-                'id': 'highlights', 'type': 'cards', 'title': '重点内容',
-                'items': [{
-                    'title': '内容卡片一',
-                    'desc': '可以修改标题、说明、图片和跳转链接；也可以添加多张卡片、列表或图片区块。',
-                    'image': '', 'link': '',
-                }],
+                'id': 'intro', 'type': 'text', 'title': '赛事介绍',
+                'body': '请在编辑器里把这段文字改成本场赛事的介绍。保存草稿不会影响线上，点击「发布上线」后访客即可看到最新内容。',
             },
         ],
+        'schedule': [
+            {'date': '', 'title': '报名启动', 'desc': '请填写报名开始时间与说明'},
+            {'date': deadline or '', 'title': '报名截止', 'desc': '请填写截止时间说明'},
+            {'date': '', 'title': '比赛阶段', 'desc': '请填写后续赛程安排'},
+        ],
+        'rules': [
+            {'title': '参赛对象', 'desc': '请填写参赛对象与组队要求'},
+            {'title': '参赛形式', 'desc': '请填写线上/线下及赛制说明'},
+            {'title': '参赛费用', 'desc': '请填写费用说明（如免费请注明）'},
+        ],
+        'awards': [
+            {'title': '一等奖', 'desc': '请填写奖项名额与奖励内容'},
+        ],
+        'documents': [],
+        'notices': [
+            {'id': 'launch', 'title': title + ' 赛事信息发布', 'date': datetime.datetime.now(CST).strftime('%Y-%m-%d'),
+             'pinned': True, 'summary': '本页面为赛事信息发布专题，最新赛程、规则与官方文件将在此持续更新。',
+             'body': '本站仅提供赛事信息发布与官方文件下载，不设在线报名通道。报名时间与方式请以主办方官方通知为准。'},
+        ],
+        'registration': {
+            'note': '本站仅发布赛事信息，不开放在线报名通道。',
+            'method': '报名时间与报名方式请以主办方官方通知为准，本站不收集报名信息。',
+            'officialUrl': '',
+        },
         'footer': {'text': title + ' · 橙赛 ORANGE CAMPUS'},
     }
     content_js = template_text('site-content.js', FALLBACK_CONTENT).replace(
@@ -472,6 +501,12 @@ class Handler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         path = unquote(parsed.path)
         query = parse_qs(parsed.query)
+        host = (self.headers.get('Host') or '').split(':')[0].strip().lower()
+        if path == '/api/tls-ask':
+            return self._tls_ask(query)
+        msub = re.match(r'^([a-z0-9-]+)\.boosbiz\.com$', host)
+        if msub and msub.group(1) != 'www':
+            return self._serve_subdomain(msub.group(1), path)
         if path == '/api/ping':
             return self._json(200, {'ok': True, 'service': 'boosbiz-editor', 'time': int(time.time())})
         if path == '/api/session':
@@ -537,7 +572,7 @@ class Handler(BaseHTTPRequestHandler):
             length = int(self.headers.get('Content-Length') or 0)
         except ValueError:
             length = 0
-        if length > MAX_BYTES * 2:
+        if length > MAX_READ:
             return self._json(413, {'ok': False, 'error': '太大'})
         raw = self.rfile.read(length) if length > 0 else b''
 
@@ -556,7 +591,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self._authed():
                 return self._unauth()
             return self._create_site(raw)
-        m = re.match(r'^/api/sites/([a-z0-9-]+)/(draft|publish|discard|archive)$', path)
+        m = re.match(r'^/api/sites/([a-z0-9-]+)/(draft|publish|discard|archive|upload)$', path)
         if m:
             if not self._authed():
                 return self._unauth()
@@ -566,6 +601,7 @@ class Handler(BaseHTTPRequestHandler):
                 'publish': self._publish_site,
                 'discard': self._discard_draft,
                 'archive': self._archive_site,
+                'upload': self._upload_file,
             }[action](slug, raw)
         return self._json(404, {'ok': False, 'error': 'not found'})
 
@@ -600,6 +636,93 @@ class Handler(BaseHTTPRequestHandler):
             ('Set-Cookie', 'yb_session=%s; Path=/; Max-Age=%d; HttpOnly; Secure; SameSite=Strict' % (tok, SESSION_SECONDS)),
         ])
 
+    # ---------- 子域名站点 / TLS 校验 / 文件上传 ----------
+    def _tls_ask(self, query):
+        domain = (query.get('domain') or [''])[0].strip().lower()
+        m = re.match(r'^([a-z0-9-]+)\.boosbiz\.com$', domain)
+        if not m or m.group(1) == 'www':
+            return self._json(403, {'ok': False, 'error': 'domain not allowed'})
+        site = find_site(load_sites(), m.group(1))
+        if site and site.get('status') == 'published':
+            return self._json(200, {'ok': True})
+        return self._json(403, {'ok': False, 'error': 'unknown subdomain'})
+
+    def _serve_subdomain(self, slug, path):
+        site = find_site(load_sites(), slug)
+        if not site or site.get('status') != 'published':
+            body = '<!DOCTYPE html><html lang="zh-CN"><meta charset="utf-8"><title>赛事不存在</title><body style="font-family:system-ui,sans-serif;padding:48px;text-align:center"><h2>赛事不存在或尚未发布</h2><p><a href="https://boosbiz.com/">返回橙赛主站</a></p></body></html>'
+            return self._send(404, body, 'text/html; charset=utf-8')
+        rel = None
+        if path in ('', '/', '/index.html'):
+            rel = os.path.join('s', slug, 'index.html')
+        elif path.startswith('/s/%s/' % slug):
+            rel = os.path.join('s', slug, path[len('/s/%s/' % slug):])
+        elif path.startswith('/assets/'):
+            rel = path.lstrip('/')
+        elif path.startswith('/shared/'):
+            rel = path.lstrip('/')
+        elif path == '/favicon.ico':
+            rel = os.path.join('assets', 'favicon.svg')
+        if not rel:
+            return self._send(404, 'not found', 'text/plain; charset=utf-8')
+        root = os.path.realpath(DATA_DIR)
+        target = os.path.realpath(os.path.join(root, rel))
+        if not target.startswith(root + os.sep) or not os.path.isfile(target):
+            return self._send(404, 'not found', 'text/plain; charset=utf-8')
+        ext = os.path.splitext(target)[1].lower()
+        ctype = MIME.get(ext) or mimetypes.guess_type(target)[0] or 'application/octet-stream'
+        with open(target, 'rb') as f:
+            data = f.read()
+        self.send_response(200)
+        self.send_header('Content-Type', ctype)
+        self.send_header('Content-Length', str(len(data)))
+        self.send_header('Cache-Control', 'no-store' if ext in ('.html', '.js', '.css') else 'public, max-age=3600')
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _upload_file(self, slug, raw):
+        sites = load_sites()
+        site = find_site(sites, slug)
+        if not site:
+            return self._json(404, {'ok': False, 'error': '赛事不存在'})
+        data = self._body_json(raw)
+        if data is None:
+            return self._json(400, {'ok': False, 'error': '请求格式不正确'})
+        name = str(data.get('name') or '').strip()
+        b64 = str(data.get('data') or '')
+        if b64.startswith('data:') and ',' in b64:
+            b64 = b64.split(',', 1)[1]
+        try:
+            blob = base64.b64decode(b64, validate=True)
+        except Exception:
+            return self._json(400, {'ok': False, 'error': '文件数据不正确'})
+        if not blob:
+            return self._json(400, {'ok': False, 'error': '文件为空'})
+        if len(blob) > UPLOAD_MAX:
+            return self._json(413, {'ok': False, 'error': '文件不能超过 8MB'})
+        ext = os.path.splitext(name)[1].lower()
+        if ext not in ALLOWED_DOC_EXT:
+            return self._json(400, {'ok': False, 'error': '不支持的文件类型（支持 PDF、Office、压缩包、图片等）'})
+        base = os.path.splitext(os.path.basename(name))[0]
+        base = re.sub(r'[^A-Za-z0-9._\-\u4e00-\u9fff]+', '-', base).strip('-.')[:80] or 'file'
+        docs_dir = os.path.join(site_dir(slug), 'assets', 'docs')
+        os.makedirs(docs_dir, exist_ok=True)
+        fname = base + ext
+        idx = 1
+        while os.path.exists(os.path.join(docs_dir, fname)):
+            fname = '%s-%d%s' % (base, idx, ext)
+            idx += 1
+        try:
+            with open(os.path.join(docs_dir, fname), 'wb') as f:
+                f.write(blob)
+        except OSError as exc:
+            return self._json(500, {'ok': False, 'error': '保存文件失败：' + str(exc)})
+        size_label = ('%.1f MB' % (len(blob) / 1048576.0)) if len(blob) >= 1048576 else ('%d KB' % max(1, int(round(len(blob) / 1024.0))))
+        return self._json(200, {
+            'ok': True, 'url': '/s/%s/assets/docs/%s' % (slug, quote(fname)),
+            'name': fname, 'size': len(blob), 'sizeLabel': size_label, 'type': ext.lstrip('.').upper(),
+        })
+
     # ---------- 子站接口 ----------
     def _list_sites(self):
         sites = load_sites()
@@ -610,6 +733,7 @@ class Handler(BaseHTTPRequestHandler):
             slug = s['slug']
             item = dict(s)
             item.setdefault('path', '/s/%s/' % slug)
+            item.setdefault('subdomain', slug + '.boosbiz.com')
             item['hasDraft'] = os.path.exists(draft_file(slug))
             item['hasPublished'] = os.path.exists(published_file(slug))
             out.append(item)
@@ -698,7 +822,13 @@ class Handler(BaseHTTPRequestHandler):
         title = str(data.get('title') or '').strip()
         summary = str(data.get('summary') or '').strip()
         cover = str(data.get('cover') or '').strip()
-        theme_color = str(data.get('themeColor') or '#FF6B00').strip()
+        theme_color = str(data.get('themeColor') or '#E85D04').strip()
+        organizer = str(data.get('organizer') or '').strip()[:80]
+        category = str(data.get('category') or '').strip()[:30]
+        mode = str(data.get('mode') or '').strip()[:20]
+        deadline = str(data.get('deadline') or '').strip()[:20]
+        team_size = str(data.get('teamSize') or '').strip()[:30]
+        tags = data.get('tags') if isinstance(data.get('tags'), list) else []
         if not SLUG_RE.match(slug) or slug in RESERVED_SLUGS:
             return self._json(400, {'ok': False, 'error': '子站标识只能用小写字母、数字和连字符（1-30 位），且不能使用保留词'})
         if not title or len(title) > 60:
@@ -719,12 +849,14 @@ class Handler(BaseHTTPRequestHandler):
         except (TypeError, ValueError):
             order = max([int(s.get('order') or 999) for s in sites if isinstance(s, dict)] or [0]) + 1
         try:
-            scaffold_site(slug, title, summary, cover, theme_color)
+            scaffold_site(slug, title, summary, cover, theme_color, organizer, category, mode, deadline, team_size, tags)
         except Exception as exc:
             return self._json(500, {'ok': False, 'error': '创建子站失败：' + str(exc)})
         entry = {
             'slug': slug, 'title': title, 'summary': summary, 'cover': cover,
-            'themeColor': theme_color, 'path': '/s/%s/' % slug, 'order': order,
+            'themeColor': theme_color, 'path': '/s/%s/' % slug, 'subdomain': slug + '.boosbiz.com',
+            'organizer': organizer, 'category': category, 'mode': mode, 'deadline': deadline,
+            'teamSize': team_size, 'tags': [str(t)[:30] for t in tags][:8], 'order': order,
             'status': 'draft', 'builtin': False, 'updatedAt': now_iso(), 'createdAt': now_iso(),
         }
         sites.append(entry)
@@ -765,6 +897,12 @@ class Handler(BaseHTTPRequestHandler):
                         site['themeColor'] = str(theme.get('primary'))
                     if hero.get('image'):
                         site['cover'] = str(hero.get('image'))
+                    for k in ('organizer', 'category', 'mode', 'deadline', 'teamSize'):
+                        if meta.get(k):
+                            site[k] = str(meta.get(k))[:120]
+                    if isinstance(meta.get('tags'), list):
+                        site['tags'] = [str(t)[:30] for t in meta.get('tags', []) if str(t).strip()][:8]
+                    site['subdomain'] = slug + '.boosbiz.com'
             site['status'] = 'published'
             site['updatedAt'] = now_iso()
             save_sites(sites)
@@ -775,9 +913,10 @@ class Handler(BaseHTTPRequestHandler):
                 pass
         except Exception as exc:
             return self._json(500, {'ok': False, 'error': '发布失败：' + str(exc)})
-        git_info = git_sync_best_effort('发布子站：%s（%s）' % (site.get('title') or slug, slug))
+        git_info = git_sync_best_effort('发布赛事：%s（%s）' % (site.get('title') or slug, slug))
         return self._json(200, {
             'ok': True, 'slug': slug, 'url': '/s/%s/index.html' % slug,
+            'subdomainUrl': 'https://%s.boosbiz.com/' % slug,
             'publishedAt': site['updatedAt'], 'bytes': len(content.encode('utf-8')), 'git': git_info,
         })
 
@@ -813,7 +952,7 @@ class Handler(BaseHTTPRequestHandler):
             save_sites(sites)
         except Exception as exc:
             return self._json(500, {'ok': False, 'error': '归档失败：' + str(exc)})
-        git_info = git_sync_best_effort('归档子站：%s（%s）' % (site.get('title') or slug, slug))
+        git_info = git_sync_best_effort('归档赛事：%s（%s）' % (site.get('title') or slug, slug))
         return self._json(200, {'ok': True, 'slug': slug, 'archived': True, 'git': git_info})
 
 

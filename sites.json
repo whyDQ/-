@@ -1,14 +1,372 @@
 [
   {
-    "slug": "orange",
-    "title": "橙赛主站",
-    "summary": "大学生商科竞赛与活动聚合平台：高含金量赛事、备赛干货、高校榜单与组队招募。",
-    "cover": "/assets/img/cover-orange-card.webp",
-    "themeColor": "#FF6B00",
-    "path": "/s/orange/",
+    "slug": "business-elite",
+    "title": "全国大学生商业精英挑战赛",
+    "summary": "面向全国高校在校生的综合性商业实战赛事。参赛团队需围绕真实企业命题完成市场分析、商业模式设计与现场路演，由名企高管与高校教授联合评审。",
+    "organizer": "中国商业经济学会",
+    "category": "商科",
+    "categories": [
+      "商科",
+      "创新创业"
+    ],
+    "mode": "线下",
+    "fee": 0,
+    "deadline": "2027-01-04",
+    "teamSize": "4–6 人",
+    "tags": [
+      "商业分析",
+      "案例路演",
+      "名企直通"
+    ],
+    "cover": "/assets/img/cover-business.webp",
+    "themeColor": "#E85D04",
+    "subdomain": "business-elite.boosbiz.com",
+    "path": "/s/business-elite/",
     "order": 1,
+    "featured": true,
     "status": "published",
-    "builtin": true,
-    "updatedAt": "2026-12-19T23:28:51+08:00"
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "math-modeling",
+    "title": "全国大学生数学建模竞赛",
+    "summary": "三人组队，在 72 小时内针对开放性问题完成建模、求解与论文写作。赛事强调数学方法在工程、经济与社会问题中的真实应用。",
+    "organizer": "中国工业与应用数学学会",
+    "category": "数学建模",
+    "categories": [
+      "数学建模",
+      "工科"
+    ],
+    "mode": "线上",
+    "fee": 60,
+    "deadline": "2027-01-18",
+    "teamSize": "3 人",
+    "tags": [
+      "72 小时实战",
+      "国赛含金量",
+      "论文写作"
+    ],
+    "cover": "/assets/img/cover-math.webp",
+    "themeColor": "#2563EB",
+    "subdomain": "math-modeling.boosbiz.com",
+    "path": "/s/math-modeling/",
+    "order": 2,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "innovation",
+    "title": "中国国际大学生创新大赛",
+    "summary": "覆盖高教主赛道、“青年红色筑梦之旅”赛道与产业命题赛道。大赛以真实创业项目为载体，推动科研成果与青年创意落地转化。",
+    "organizer": "教育部高等教育司",
+    "category": "创新创业",
+    "categories": [
+      "创新创业",
+      "商科",
+      "社会实践",
+      "工科"
+    ],
+    "mode": "线上线下",
+    "fee": 0,
+    "deadline": "2027-01-11",
+    "teamSize": "3–15 人",
+    "tags": [
+      "国赛直通",
+      "项目孵化",
+      "红旅赛道"
+    ],
+    "cover": "/assets/img/cover-innovation.webp",
+    "themeColor": "#7C3AED",
+    "subdomain": "innovation.boosbiz.com",
+    "path": "/s/innovation/",
+    "order": 3,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "acm",
+    "title": "ACM-ICPC 国际大学生程序设计竞赛",
+    "summary": "三人一队、共用一台电脑，在 5 小时内解决 10–13 道算法与数据结构题目。亚洲区域赛选拔通道，适合有编程基础的理工科与商科量化方向学生。",
+    "organizer": "国际计算机学会（ACM）中国理事会",
+    "category": "程序设计",
+    "categories": [
+      "程序设计",
+      "工科"
+    ],
+    "mode": "线上",
+    "fee": 80,
+    "deadline": "2026-12-31",
+    "teamSize": "3 人",
+    "tags": [
+      "算法竞赛",
+      "5 小时赛制",
+      "区域赛直通"
+    ],
+    "cover": "/assets/img/cover-acm.webp",
+    "themeColor": "#0E7490",
+    "subdomain": "acm.boosbiz.com",
+    "path": "/s/acm/",
+    "order": 4,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "ad",
+    "title": "全国大学生广告艺术大赛",
+    "summary": "以企业真实命题为创作对象，涵盖平面、视频、动画、互动与文案策划等类别。用年轻化表达回应品牌课题，是广告、设计、营销专业学生的高含金量舞台。",
+    "organizer": "中国高等教育学会广告教育专业委员会",
+    "category": "艺术",
+    "categories": [
+      "艺术",
+      "创新创业"
+    ],
+    "mode": "线上",
+    "fee": 0,
+    "deadline": "2027-01-25",
+    "teamSize": "1–5 人",
+    "tags": [
+      "命题创作",
+      "平面 / 视频",
+      "创意策划"
+    ],
+    "cover": "/assets/img/cover-ad.webp",
+    "themeColor": "#DB2777",
+    "subdomain": "ad.boosbiz.com",
+    "path": "/s/ad/",
+    "order": 5,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "market-research",
+    "title": "全国大学生市场调查与分析大赛",
+    "summary": "从选题、问卷设计、抽样调查到数据分析与报告撰写，完整经历一次市场调研项目。适合商科、统计、社会学等专业学生组队参加。",
+    "organizer": "中国商业统计学会",
+    "category": "商科",
+    "categories": [
+      "商科",
+      "数学建模"
+    ],
+    "mode": "线上",
+    "fee": 0,
+    "deadline": "2026-12-27",
+    "teamSize": "3–5 人",
+    "tags": [
+      "市场调研",
+      "数据分析",
+      "报告答辩"
+    ],
+    "cover": "/assets/img/cover-market.webp",
+    "themeColor": "#E85D04",
+    "subdomain": "market-research.boosbiz.com",
+    "path": "/s/market-research/",
+    "order": 6,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "challenge-cup",
+    "title": "“挑战杯”全国大学生课外学术科技作品竞赛",
+    "summary": "被誉为中国大学生学术科技创新的“奥林匹克”盛会。作品覆盖自然科学、哲学社会科学与科技发明制作三大类，强调原创性与社会价值。",
+    "organizer": "共青团中央 · 中国科协 · 教育部",
+    "category": "工科",
+    "categories": [
+      "工科",
+      "社会实践",
+      "创新创业"
+    ],
+    "mode": "线上线下",
+    "fee": 0,
+    "deadline": "2027-02-07",
+    "teamSize": "2–8 人",
+    "tags": [
+      "学术科技",
+      "三大赛之一",
+      "成果转化"
+    ],
+    "cover": "/assets/img/cover-challenge.webp",
+    "themeColor": "#B45309",
+    "subdomain": "challenge-cup.boosbiz.com",
+    "path": "/s/challenge-cup/",
+    "order": 7,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "practice",
+    "title": "全国大学生暑期社会实践专项行动",
+    "summary": "围绕乡村振兴、基层治理与传统文化传承，组建实践团队走进县域与乡村，完成实地调研、公益服务与成果报告。",
+    "organizer": "中国大学生知行促进计划",
+    "category": "社会实践",
+    "categories": [
+      "社会实践",
+      "创新创业"
+    ],
+    "mode": "线上",
+    "fee": 0,
+    "deadline": "2027-02-22",
+    "teamSize": "5–12 人",
+    "tags": [
+      "乡村振兴",
+      "调研报告",
+      "志愿时长"
+    ],
+    "cover": "/assets/img/cover-practice.webp",
+    "themeColor": "#15803D",
+    "subdomain": "practice.boosbiz.com",
+    "path": "/s/practice/",
+    "order": 8,
+    "featured": true,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "ecommerce",
+    "title": "全国大学生电子商务“创新、创意及创业”挑战赛",
+    "summary": "围绕电子商务新模式与新场景，完成选品、运营、营销与创业计划书。赛事强调“创新、创意及创业”的融合，是经管类专业最受欢迎的团队赛之一。",
+    "organizer": "全国电子商务产教融合创新联盟",
+    "category": "商科",
+    "categories": [
+      "商科",
+      "社会实践",
+      "创新创业"
+    ],
+    "mode": "线下",
+    "fee": 30,
+    "deadline": "2027-01-07",
+    "teamSize": "3–5 人",
+    "tags": [
+      "三创赛",
+      "电商实战",
+      "创业计划"
+    ],
+    "cover": "/assets/img/cover-ecommerce.webp",
+    "themeColor": "#E85D04",
+    "subdomain": "ecommerce.boosbiz.com",
+    "path": "/s/ecommerce/",
+    "order": 9,
+    "featured": false,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "fintech",
+    "title": "全国大学生金融科技创新大赛",
+    "summary": "聚焦智能风控、数字人民币、绿色金融等真实业务场景，鼓励学生用数据与算法提出可落地的金融科技解决方案。",
+    "organizer": "中国金融教育发展基金会",
+    "category": "创新创业",
+    "categories": [
+      "创新创业",
+      "商科",
+      "工科"
+    ],
+    "mode": "线上",
+    "fee": 0,
+    "deadline": "2027-01-14",
+    "teamSize": "2–5 人",
+    "tags": [
+      "金融科技",
+      "智能风控",
+      "数字金融"
+    ],
+    "cover": "/assets/img/cover-fintech.webp",
+    "themeColor": "#7C3AED",
+    "subdomain": "fintech.boosbiz.com",
+    "path": "/s/fintech/",
+    "order": 10,
+    "featured": false,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "stat-modeling",
+    "title": "全国大学生统计建模大赛",
+    "summary": "以经济社会真实数据为对象，运用统计模型与机器学习方法完成选题、建模与论文撰写，注重数据解读能力与结论的可靠性。",
+    "organizer": "中国统计教育学会",
+    "category": "数学建模",
+    "categories": [
+      "数学建模",
+      "商科"
+    ],
+    "mode": "线上",
+    "fee": 0,
+    "deadline": "2027-01-31",
+    "teamSize": "3 人",
+    "tags": [
+      "统计建模",
+      "数据解读",
+      "论文赛道"
+    ],
+    "cover": "/assets/img/cover-stat.webp",
+    "themeColor": "#2563EB",
+    "subdomain": "stat-modeling.boosbiz.com",
+    "path": "/s/stat-modeling/",
+    "order": 11,
+    "featured": false,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "digital-art",
+    "title": "全国大学生数字艺术设计大赛",
+    "summary": "面向数字媒体、视觉传达与交互设计方向，征集插画、动态影像、交互装置与 AIGC 辅助创作作品，鼓励技术与审美的融合表达。",
+    "organizer": "中国高等教育学会设计教育专业委员会",
+    "category": "艺术",
+    "categories": [
+      "艺术",
+      "程序设计"
+    ],
+    "mode": "线上",
+    "fee": 50,
+    "deadline": "2027-01-21",
+    "teamSize": "1–4 人",
+    "tags": [
+      "数字艺术",
+      "AIGC 创作",
+      "视觉设计"
+    ],
+    "cover": "/assets/img/cover-digitalart.webp",
+    "themeColor": "#DB2777",
+    "subdomain": "digital-art.boosbiz.com",
+    "path": "/s/digital-art/",
+    "order": 12,
+    "featured": false,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
+  },
+  {
+    "slug": "comp-design",
+    "title": "中国大学生计算机设计大赛",
+    "summary": "涵盖软件应用与开发、微课与教学辅助、数字媒体、人工智能应用等赛道，强调作品的技术完成度与真实应用价值。",
+    "organizer": "教育部高等学校计算机类专业教学指导委员会",
+    "category": "程序设计",
+    "categories": [
+      "程序设计",
+      "工科",
+      "艺术"
+    ],
+    "mode": "线上",
+    "fee": 0,
+    "deadline": "2027-01-28",
+    "teamSize": "1–5 人",
+    "tags": [
+      "计算机设计",
+      "软件应用",
+      "数媒创作"
+    ],
+    "cover": "/assets/img/cover-compdesign.webp",
+    "themeColor": "#0E7490",
+    "subdomain": "comp-design.boosbiz.com",
+    "path": "/s/comp-design/",
+    "order": 13,
+    "featured": false,
+    "status": "published",
+    "updatedAt": "2026-12-24T12:00:00+08:00"
   }
 ]

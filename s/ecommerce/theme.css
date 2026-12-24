@@ -1,0 +1,5 @@
+/* 子站 ecommerce 的专属样式覆盖文件：这里的样式只会被本子站加载，不会影响其他子站。
+   常用变量（也可在后台“主题色”等字段里直接调整）：
+   --ss-primary 主色 / --ss-accent 辅助色 / --ss-bg 背景 / --ss-ink 文字色 / --ss-radius 圆角
+   需要更细的定制时，在下面追加规则即可，例如：
+   .ss-hero h1 { letter-spacing: 0; } */
