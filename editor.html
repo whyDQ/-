@@ -161,6 +161,59 @@
     .topbar{height:auto; min-height:60px; flex-wrap:wrap; padding:10px 14px}
     .status{display:none}
   }
+  /* ===== 子站管理与通用子站编辑器 ===== */
+  .btn[hidden]{display:none!important}
+  .sm-overlay{position:fixed; inset:0; z-index:200; background:#F5F7FA; overflow:auto; padding:22px 22px 60px; font-size:13px; color:#14161A}
+  .sm-wrap{max-width:980px; margin:0 auto}
+  .sm-top{position:sticky; top:0; z-index:3; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; background:rgba(255,255,255,.95); backdrop-filter:blur(8px); border:1px solid #E6E9EF; border-radius:14px; box-shadow:0 10px 30px -24px rgba(16,24,40,.4)}
+  .sm-top-title{display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px; flex-wrap:wrap}
+  .sm-top-sub{font-weight:400; color:#7A8291; font-size:12px}
+  .sm-actions{display:flex; gap:8px; flex-wrap:wrap}
+  .sm-btn{height:34px; padding:0 13px; border-radius:9px; border:1px solid #E6E9EF; background:#fff; color:#14161A; font-size:12.5px; font-weight:700; cursor:pointer; font-family:inherit}
+  .sm-btn:hover{border-color:#FF6B00; color:#E85A00}
+  .sm-btn.primary{background:#FF6B00; border-color:#FF6B00; color:#fff}
+  .sm-btn.primary:hover{background:#E85F00; color:#fff}
+  .sm-btn.danger{color:#D92D20}
+  .sm-btn.danger:hover{border-color:#D92D20; color:#D92D20}
+  .sm-btn:disabled{opacity:.45; cursor:not-allowed}
+  .sm-card{background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:16px 16px 14px; margin-bottom:14px}
+  .sm-card h3{margin:0 0 12px; font-size:13.5px}
+  .sm-row{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:13px 16px; background:#fff; border:1px solid #E6E9EF; border-radius:13px; margin-bottom:10px}
+  .sm-row-title{font-size:14px; font-weight:800; display:flex; align-items:center; gap:8px; flex-wrap:wrap}
+  .sm-row-meta{margin-top:4px; font-size:12px; color:#7A8291}
+  .sm-chip{display:inline-flex; align-items:center; height:21px; padding:0 8px; border-radius:999px; font-size:11px; font-weight:700; background:#F2F4F7; color:#667085}
+  .sm-chip.published{background:#E8F7EE; color:#12805C}
+  .sm-chip.draft{background:#FFF4E5; color:#B54708}
+  .sm-chip.builtin{background:#EEF4FF; color:#3538CD}
+  .sm-chip.dirty{background:#FEF3F2; color:#B42318}
+  .sm-form-grid{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 12px}
+  .sm-field{display:flex; flex-direction:column; gap:5px; min-width:0}
+  .sm-field.full{grid-column:1/-1}
+  .sm-field label{font-size:11.5px; font-weight:700; color:#667085}
+  .sm-input{width:100%; min-height:34px; padding:7px 10px; border:1px solid #E6E9EF; border-radius:8px; font:inherit; font-size:13px; background:#fff; outline:none; color:#14161A}
+  .sm-input:focus{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.13)}
+  .sm-input[type=color]{padding:2px; height:36px; cursor:pointer}
+  textarea.sm-input{resize:vertical; min-height:64px; line-height:1.55}
+  .sm-sec{border:1px solid #E6E9EF; border-radius:12px; padding:12px; margin-bottom:12px; background:#FCFCFD}
+  .sm-sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap}
+  .sm-sec-name{font-weight:800; font-size:12.5px; display:flex; align-items:center; gap:7px}
+  .sm-sec-actions{display:flex; gap:6px}
+  .sm-sec-actions .sm-btn{height:28px; padding:0 9px; font-size:11.5px}
+  .sm-items{display:flex; flex-direction:column; gap:8px; margin-top:6px}
+  .sm-item{border:1px dashed #E6E9EF; border-radius:10px; padding:10px; background:#fff}
+  .sm-item-head{display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#7A8291; margin-bottom:6px}
+  .sm-item-head .sm-btn{height:26px; padding:0 8px; font-size:11px}
+  .sm-empty{padding:16px; text-align:center; color:#98A1AE; font-size:12.5px; border:1px dashed #E6E9EF; border-radius:12px; background:#fff}
+  .sm-note{margin:0 0 12px; padding:9px 12px; border-radius:10px; background:#FFF7ED; color:#9A4A00; font-size:12px; line-height:1.55}
+  .sm-note.err{background:#FEF3F2; color:#B42318}
+  .sm-note.ok{background:#ECFDF3; color:#027A48}
+  .sm-add-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px}
+  .sm-add-row select{height:34px; border:1px solid #E6E9EF; border-radius:9px; padding:0 8px; font:inherit; font-size:12.5px; background:#fff}
+  .sm-status-line{margin:0 0 10px; font-size:12px; color:#667085}
+  @media (max-width:720px){
+    .sm-form-grid{grid-template-columns:1fr}
+    .sm-overlay{padding:12px 10px 60px}
+  }
 </style>
 </head>
 <body>
@@ -172,9 +225,11 @@
   </div>
   <span class="status" id="status">已加载 content.js</span>
   <div class="top-actions">
+    <button type="button" class="btn ghost" id="btnSites" hidden>子站管理</button>
     <button type="button" class="btn ghost" id="btnCheck">检查内容</button>
     <button type="button" class="btn ghost" id="btnPreview">打开首页预览</button>
     <button type="button" class="btn primary" id="btnSave">保存到 content.js</button>
+    <button type="button" class="btn primary" id="btnPublish" hidden>发布上线</button>
   </div>
 </header>
 
@@ -185,6 +240,8 @@
     <div id="panel"></div>
   </main>
 </div>
+
+<div id="siteManager" class="sm-overlay" hidden><div class="sm-wrap" id="smWrap"></div></div>
 
 <div class="toast-wrap" id="toasts" aria-live="polite"></div>
 
@@ -209,7 +266,24 @@
   <option value="'Georgia', 'Times New Roman', serif">
 </datalist>
 
-<script src="content.js"></script>
+<script>
+/* 在线模式从服务器接口读取橙赛主站（orange）的草稿/已发布内容；本地 file:// 模式读取 s/orange/content.js */
+(function () {
+  if (location.protocol === 'file:') {
+    document.write('<script src="s/orange/content.js"><\/script>');
+    return;
+  }
+  try {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', '/api/sites/orange/content?mode=draft', false);
+    xhr.send(null);
+    if (xhr.status === 200) {
+      var j = JSON.parse(xhr.responseText);
+      if (j && j.ok && j.content) { (0, eval)(j.content); }
+    }
+  } catch (e) { /* 加载失败交由下方错误提示 */ }
+})();
+</script>
 <script>
 (function () {
   'use strict';
@@ -1997,7 +2071,17 @@
   function enableRemoteMode() {
     remoteMode = true;
     const btn = $('#btnSave');
-    if (btn) btn.textContent = '保存到服务器';
+    if (btn) btn.textContent = '保存草稿';
+    const pubBtn = $('#btnPublish');
+    if (pubBtn) {
+      pubBtn.hidden = false;
+      pubBtn.addEventListener('click', onPublishOrange);
+    }
+    const sitesBtn = $('#btnSites');
+    if (sitesBtn) {
+      sitesBtn.hidden = false;
+      sitesBtn.addEventListener('click', openManager);
+    }
     const actions = document.querySelector('.top-actions');
     if (actions && !document.getElementById('btnLogout')) {
       const out = el('button', 'btn ghost', '退出登录');
@@ -2013,7 +2097,7 @@
 
   async function saveToServer(text) {
     try {
-      const res = await fetch('/api/save', {
+      const res = await fetch('/api/sites/orange/draft', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ content: text })
@@ -2025,7 +2109,7 @@
         return false;
       }
       if (res.ok && j.ok) {
-        toast('已保存到服务器（' + (j.savedAt || '') + '），刷新 boosbiz.com 即可看到', 'ok');
+        toast('草稿已保存（' + (j.savedAt || '') + '），点击「发布上线」后访客可见', 'ok');
         return true;
       }
       toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
@@ -2033,6 +2117,44 @@
     } catch (e) {
       toast('保存失败：网络错误，请稍后重试', 'err');
       return false;
+    }
+  }
+
+  function describeGit(git) {
+    if (!git || !git.enabled) return '';
+    if (git.pushed) return '，已自动提交并推送到 git 仓库';
+    if (git.committed) return '，已在服务器本地提交，但推送 git 未成功：' + (git.error || '未知原因');
+    return '，git 未提交：' + (git.error || git.note || '未知原因');
+  }
+
+  async function postJSON(url, body) {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body || {})
+    });
+    const j = await res.json().catch(() => ({}));
+    return { res, j };
+  }
+
+  async function onPublishOrange() {
+    if (!confirm('确定把「橙赛主站」当前内容发布到线上吗？发布会立即对访客生效。')) return;
+    const ok = await onSave();
+    if (!ok) return;
+    try {
+      const { res, j } = await postJSON('/api/sites/orange/publish', {});
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (res.ok && j.ok) {
+        toast('已发布上线' + describeGit(j.git), 'ok');
+      } else {
+        toast('发布失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      }
+    } catch (e) {
+      toast('发布失败：网络错误，请稍后重试', 'err');
     }
   }
 
@@ -2051,14 +2173,16 @@
     if (remoteMode) {
       const ok = await saveToServer(text);
       if (ok) { lastSavedJSON = JSON.stringify(data); updateStatus(); }
-      return;
+      return ok;
     }
     const result = await writeToDisk(text);
     if (result === 'saved' || result === 'downloaded') {
       lastSavedJSON = JSON.stringify(data);
       updateStatus();
       toast(result === 'saved' ? '已保存到 content.js，刷新首页即可看到更新' : '已下载新的 content.js，请拖到网站文件夹替换原文件', 'ok');
+      return true;
     }
+    return false;
   }
 
   /* =========================================================
@@ -2067,7 +2191,7 @@
   $('#btnCheck').addEventListener('click', onCheck);
   $('#btnSave').addEventListener('click', onSave);
   $('#btnPreview').addEventListener('click', () => {
-    window.open(remoteMode ? 'https://boosbiz.com/' : 'index.html', '_blank');
+    window.open(remoteMode ? 'https://boosbiz.com/s/orange/' : 's/orange/index.html', '_blank');
   });
 
   window.addEventListener('beforeunload', (e) => {
@@ -2082,6 +2206,585 @@
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => { if (j && j.ok && j.service === 'boosbiz-editor') enableRemoteMode(); })
       .catch(() => {});
+  }
+
+  /* =========================================================
+     6. 子站管理 & 通用子站编辑器
+     ========================================================= */
+  const smEl = document.getElementById('siteManager');
+  const smWrap = document.getElementById('smWrap');
+  let smSites = [];
+  let geState = null; // { slug, site, data, source, savedJSON }
+  const SEC_TYPE_NAMES = { text: '文字段落', cards: '卡片列表', list: '要点列表', image: '大图展示' };
+
+  const smEsc = (s) => String(s === undefined || s === null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+  const publicBase = () => /(^|\.)yijnsim\.com$/i.test(location.hostname) ? 'https://boosbiz.com' : '';
+
+  function fmtDateTime(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return String(iso).slice(0, 16).replace('T', ' ');
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+
+  function colorVal(v, fb) {
+    return /^#[0-9a-fA-F]{6}$/.test(String(v || '')) ? String(v) : fb;
+  }
+
+  function setPath(obj, path, value) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length - 1; i++) {
+      if (typeof cur[parts[i]] !== 'object' || cur[parts[i]] === null) cur[parts[i]] = {};
+      cur = cur[parts[i]];
+    }
+    cur[parts[parts.length - 1]] = value;
+  }
+
+  function openManager() {
+    if (!smEl) return;
+    smEl.hidden = false;
+    document.body.style.overflow = 'hidden';
+    renderManager();
+    loadManagerSites();
+  }
+
+  function closeManager() {
+    if (!smEl) return;
+    smEl.hidden = true;
+    document.body.style.overflow = '';
+    geState = null;
+  }
+
+  function renderManager() {
+    smWrap.innerHTML =
+      '<div class="sm-top">' +
+        '<div class="sm-top-title">子站管理 <span class="sm-top-sub">首页卡片与各子站内容统一在这里维护</span></div>' +
+        '<div class="sm-actions">' +
+          '<button type="button" class="sm-btn primary" data-action="sm-new">＋ 新建子站</button>' +
+          '<button type="button" class="sm-btn" data-action="sm-close">关闭</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sm-note">每个子站都有独立入口（<b>/s/子站标识/</b>）与独立样式。编辑内容先「保存草稿」，确认无误后点「发布上线」，访客刷新即可看到最新内容；发布后会自动尝试提交并推送到 git 仓库。</div>' +
+      '<div id="smCreateBox"></div>' +
+      '<div id="smList"><div class="sm-empty">正在加载子站列表…</div></div>';
+  }
+
+  async function loadManagerSites() {
+    const box = document.getElementById('smList');
+    if (box) box.innerHTML = '<div class="sm-empty">正在加载子站列表…</div>';
+    try {
+      const res = await fetch('/api/sites', { cache: 'no-store' });
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+      smSites = j.sites || [];
+      renderSiteList();
+    } catch (e) {
+      if (box) box.innerHTML = '<div class="sm-note err">加载失败：' + smEsc(e.message || e) + '</div>';
+    }
+  }
+
+  function renderSiteList() {
+    const box = document.getElementById('smList');
+    if (!box) return;
+    if (!smSites.length) {
+      box.innerHTML = '<div class="sm-empty">还没有子站，点击右上角「新建子站」开始。</div>';
+      return;
+    }
+    box.innerHTML = smSites.map((s) => {
+      const pub = s.status === 'published';
+      return '<div class="sm-row">' +
+        '<div class="sm-row-main">' +
+          '<div class="sm-row-title">' + smEsc(s.title || s.slug) +
+            '<span class="sm-chip ' + (pub ? 'published' : 'draft') + '">' + (pub ? '已发布' : '草稿') + '</span>' +
+            (s.hasDraft ? '<span class="sm-chip dirty">有未发布草稿</span>' : '') +
+            (s.builtin ? '<span class="sm-chip builtin">内置主站</span>' : '') +
+          '</div>' +
+          '<div class="sm-row-meta">入口：/s/' + smEsc(s.slug) + '/ · 更新：' + smEsc(fmtDateTime(s.updatedAt)) + '</div>' +
+        '</div>' +
+        '<div class="sm-actions">' +
+          '<button type="button" class="sm-btn primary" data-action="sm-edit" data-slug="' + smEsc(s.slug) + '">编辑内容</button>' +
+          '<button type="button" class="sm-btn" data-action="sm-publish" data-slug="' + smEsc(s.slug) + '">发布上线</button>' +
+          (s.builtin ? '' : '<button type="button" class="sm-btn danger" data-action="sm-archive" data-slug="' + smEsc(s.slug) + '">归档删除</button>') +
+        '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function showCreateForm() {
+    const box = document.getElementById('smCreateBox');
+    if (!box) return;
+    box.innerHTML =
+      '<div class="sm-card">' +
+        '<h3>新建子站</h3>' +
+        '<div class="sm-form-grid">' +
+          '<div class="sm-field"><label>子站标识（会出现在网址里：/s/标识/，只能用小写字母、数字、连字符）</label><input class="sm-input" id="newSlug" placeholder="例如 business-plan" maxlength="30"></div>' +
+          '<div class="sm-field"><label>卡片标题</label><input class="sm-input" id="newTitle" placeholder="例如 商业计划书大赛" maxlength="60"></div>' +
+          '<div class="sm-field full"><label>卡片简介（可选）</label><input class="sm-input" id="newSummary" maxlength="200" placeholder="一句话说明这个子站的内容"></div>' +
+          '<div class="sm-field"><label>封面图地址（可选：/assets/img/xxx.jpg 或 https://...）</label><input class="sm-input" id="newCover" placeholder="/assets/img/banner-1.jpg"></div>' +
+          '<div class="sm-field"><label>主题色</label><input class="sm-input" type="color" id="newColor" value="#FF6B00"></div>' +
+        '</div>' +
+        '<div class="sm-add-row">' +
+          '<button type="button" class="sm-btn primary" data-action="sm-create">创建并开始编辑</button>' +
+          '<button type="button" class="sm-btn" data-action="sm-cancel-create">取消</button>' +
+        '</div>' +
+      '</div>';
+    const slugInput = document.getElementById('newSlug');
+    if (slugInput) slugInput.focus();
+  }
+
+  async function createSite() {
+    const val = (id) => { const n = document.getElementById(id); return n ? n.value.trim() : ''; };
+    const slug = val('newSlug').toLowerCase();
+    const title = val('newTitle');
+    const summary = val('newSummary');
+    const cover = val('newCover');
+    const themeColor = val('newColor') || '#FF6B00';
+    if (!slug || !title) { toast('请先填写子站标识和卡片标题', 'err'); return; }
+    try {
+      const { res, j } = await postJSON('/api/sites', { slug, title, summary, cover, themeColor });
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (res.ok && j.ok) {
+        toast('子站已创建，正在打开编辑器', 'ok');
+        const box = document.getElementById('smCreateBox');
+        if (box) box.innerHTML = '';
+        await loadManagerSites();
+        await openStdEditor(slug);
+      } else {
+        toast('创建失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      }
+    } catch (e) {
+      toast('创建失败：网络错误', 'err');
+    }
+  }
+
+  function parseContentJS(text) {
+    const src = String(text || '');
+    const idx = src.lastIndexOf('window.SITE_CONTENT');
+    if (idx < 0) throw new Error('内容不是有效的 SITE_CONTENT 格式');
+    let rest = src.slice(idx + 'window.SITE_CONTENT'.length).replace(/^\s*=/, '').trim();
+    if (rest.endsWith(';')) rest = rest.slice(0, -1).trim();
+    try {
+      return JSON.parse(rest);
+    } catch (e) {
+      throw new Error('内容 JSON 格式不正确');
+    }
+  }
+
+  function serializeStd(d) {
+    return 'window.SITE_CONTENT = ' + JSON.stringify(d, null, 2) + ';\n';
+  }
+
+  function normalizeStdData(d) {
+    d.meta = d.meta || {};
+    d.theme = d.theme || {};
+    d.hero = d.hero || {};
+    d.footer = d.footer || {};
+    d.sections = Array.isArray(d.sections) ? d.sections : [];
+    d.sections.forEach((sec) => {
+      if (!sec.id) sec.id = 'sec-' + Math.random().toString(36).slice(2, 8);
+      if (sec.type === 'cards' && Array.isArray(sec.items)) {
+        sec.items = sec.items.map((it) => (typeof it === 'string' ? { title: it, desc: '', image: '', link: '' } : it));
+      } else if (sec.type === 'list' && Array.isArray(sec.items)) {
+        sec.items = sec.items.map((it) => (typeof it === 'string' ? { title: '', desc: it } : it));
+      }
+    });
+    return d;
+  }
+
+  async function openStdEditor(slug) {
+    try {
+      const res = await fetch('/api/sites/' + encodeURIComponent(slug) + '/content', { cache: 'no-store' });
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+      const d = normalizeStdData(parseContentJS(j.content));
+      const site = smSites.find((s) => s.slug === slug) || { slug, title: j.title || slug };
+      geState = { slug, site, data: d, source: j.source, savedJSON: JSON.stringify(d) };
+      renderStdEditor();
+    } catch (e) {
+      toast('打开编辑器失败：' + (e.message || e), 'err');
+    }
+  }
+
+  function updateGeStatus() {
+    const box = document.getElementById('geStatus');
+    if (!box || !geState) return;
+    const dirtyNow = JSON.stringify(geState.data) !== geState.savedJSON;
+    box.textContent = dirtyNow ? '● 有未保存修改' : '已保存 · 无修改';
+    box.style.color = dirtyNow ? '#B54708' : '#667085';
+  }
+
+  function renderStdSections() {
+    const box = document.getElementById('geSections');
+    if (!box || !geState) return;
+    const secs = geState.data.sections;
+    if (!secs.length) {
+      box.innerHTML = '<div class="sm-empty">还没有内容区块，请在下方选择类型并点击「添加区块」。</div>';
+      return;
+    }
+    box.innerHTML = secs.map((sec, i) => {
+      const type = sec.type || 'text';
+      let inner = '<div class="sm-field full"><label>区块标题（可留空）</label><input class="sm-input" data-sec="' + i + '" data-field="title" value="' + smEsc(sec.title || '') + '"></div>';
+      if (type === 'text') {
+        inner += '<div class="sm-field full"><label>正文（每段一行，空行分段）</label><textarea class="sm-input" rows="4" data-sec="' + i + '" data-field="body">' + smEsc(sec.body || '') + '</textarea></div>';
+      } else if (type === 'image') {
+        inner += '<div class="sm-field full"><label>图片地址</label><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.jpg 或 https://..."></div>' +
+          '<div class="sm-field full"><label>图片说明（可选）</label><input class="sm-input" data-sec="' + i + '" data-field="caption" value="' + smEsc(sec.caption || '') + '"></div>';
+      } else {
+        const items = Array.isArray(sec.items) ? sec.items : [];
+        inner += '<div class="sm-items">' + (items.length ? items.map((it, j) => {
+          if (type === 'cards') {
+            return '<div class="sm-item">' +
+              '<div class="sm-item-head"><span>卡片 ' + (j + 1) + '</span><button type="button" class="sm-btn danger" data-action="item-del" data-idx="' + i + '" data-j="' + j + '">删除</button></div>' +
+              '<div class="sm-form-grid">' +
+                '<div class="sm-field"><label>标题</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
+                '<div class="sm-field"><label>链接（可选）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="link" value="' + smEsc(it.link || '') + '"></div>' +
+                '<div class="sm-field full"><label>说明</label><textarea class="sm-input" rows="2" data-sec="' + i + '" data-j="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div>' +
+                '<div class="sm-field full"><label>图片地址（可选）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="image" value="' + smEsc(it.image || '') + '"></div>' +
+              '</div></div>';
+          }
+          return '<div class="sm-item">' +
+            '<div class="sm-item-head"><span>要点 ' + (j + 1) + '</span><button type="button" class="sm-btn danger" data-action="item-del" data-idx="' + i + '" data-j="' + j + '">删除</button></div>' +
+            '<div class="sm-form-grid">' +
+              '<div class="sm-field full"><label>小标题（可选）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
+              '<div class="sm-field full"><label>说明</label><textarea class="sm-input" rows="2" data-sec="' + i + '" data-j="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div>' +
+            '</div></div>';
+        }).join('') : '<div class="sm-empty">还没有条目</div>') + '</div>' +
+        '<div class="sm-add-row"><button type="button" class="sm-btn" data-action="item-add" data-idx="' + i + '">＋ 添加' + (type === 'cards' ? '卡片' : '要点') + '</button></div>';
+      }
+      return '<div class="sm-sec">' +
+        '<div class="sm-sec-head">' +
+          '<span class="sm-sec-name">区块 ' + (i + 1) + ' · ' + (SEC_TYPE_NAMES[type] || type) + '</span>' +
+          '<div class="sm-sec-actions">' +
+            '<button type="button" class="sm-btn" data-action="sec-up" data-idx="' + i + '"' + (i === 0 ? ' disabled' : '') + '>上移</button>' +
+            '<button type="button" class="sm-btn" data-action="sec-down" data-idx="' + i + '"' + (i === secs.length - 1 ? ' disabled' : '') + '>下移</button>' +
+            '<button type="button" class="sm-btn danger" data-action="sec-del" data-idx="' + i + '">删除</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sm-form-grid">' + inner + '</div>' +
+      '</div>';
+    }).join('');
+  }
+
+  function renderStdEditor() {
+    if (!geState) return;
+    const d = geState.data, meta = d.meta, theme = d.theme, hero = d.hero, footer = d.footer;
+    const title = meta.title || geState.slug;
+    const statusChip = geState.source === 'draft'
+      ? '<span class="sm-chip draft">草稿（未发布）</span>'
+      : '<span class="sm-chip published">已发布</span>';
+    const previewUrl = publicBase() + '/s/' + encodeURIComponent(geState.slug) + '/';
+    const rawText = serializeStd(d);
+    smWrap.innerHTML =
+      '<div class="sm-top">' +
+        '<div class="sm-top-title">' +
+          '<button type="button" class="sm-btn" data-action="sm-back">← 返回列表</button>' +
+          '<span>编辑子站：' + smEsc(title) + '</span>' +
+          '<span class="sm-chip">/s/' + smEsc(geState.slug) + '/</span>' +
+          statusChip +
+        '</div>' +
+        '<div class="sm-actions">' +
+          '<span id="geStatus" class="sm-top-sub"></span>' +
+          '<button type="button" class="sm-btn" data-action="ge-save">保存草稿</button>' +
+          '<button type="button" class="sm-btn primary" data-action="ge-publish">发布上线</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sm-card">' +
+        '<h3>基本信息（显示在子站顶部与浏览器标题）</h3>' +
+        '<div class="sm-form-grid">' +
+          '<div class="sm-field"><label>子站标题</label><input class="sm-input" data-bind="meta.title" value="' + smEsc(meta.title || '') + '" maxlength="60"></div>' +
+          '<div class="sm-field"><label>顶部小标签</label><input class="sm-input" data-bind="meta.eyebrow" value="' + smEsc(meta.eyebrow || '') + '"></div>' +
+          '<div class="sm-field full"><label>页面描述（搜索引擎 / 分享摘要）</label><input class="sm-input" data-bind="meta.description" value="' + smEsc(meta.description || '') + '"></div>' +
+          '<div class="sm-field"><label>主视觉标题</label><input class="sm-input" data-bind="hero.title" value="' + smEsc(hero.title || '') + '"></div>' +
+          '<div class="sm-field"><label>主视觉副标题</label><input class="sm-input" data-bind="hero.subtitle" value="' + smEsc(hero.subtitle || '') + '"></div>' +
+          '<div class="sm-field full"><label>主视觉图片地址（可选，发布后同时作为首页卡片封面）</label><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.jpg 或 https://..."></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sm-card">' +
+        '<h3>主题风格（只影响本子站，不会影响其他子站）</h3>' +
+        '<div class="sm-form-grid">' +
+          '<div class="sm-field"><label>主色</label><input type="color" class="sm-input" data-bind="theme.primary" value="' + colorVal(theme.primary, '#ff6b00') + '"></div>' +
+          '<div class="sm-field"><label>辅助色</label><input type="color" class="sm-input" data-bind="theme.accent" value="' + colorVal(theme.accent, '#ffb25e') + '"></div>' +
+          '<div class="sm-field"><label>页面背景色</label><input type="color" class="sm-input" data-bind="theme.bg" value="' + colorVal(theme.bg, '#fbf8f4') + '"></div>' +
+          '<div class="sm-field"><label>正文文字色</label><input type="color" class="sm-input" data-bind="theme.ink" value="' + colorVal(theme.ink, '#14161a') + '"></div>' +
+          '<div class="sm-field"><label>圆角大小（0-40）</label><input type="number" min="0" max="40" class="sm-input" data-bind="theme.radius" value="' + (theme.radius === undefined || theme.radius === null ? 18 : Number(theme.radius) || 0) + '"></div>' +
+          '<div class="sm-field"><label>字体风格</label><select class="sm-input" data-bind="theme.font">' +
+            '<option value="sans"' + (theme.font !== 'serif' ? ' selected' : '') + '>无衬线（现代简洁）</option>' +
+            '<option value="serif"' + (theme.font === 'serif' ? ' selected' : '') + '>衬线（文艺质感）</option>' +
+          '</select></div>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sm-card">' +
+        '<h3>内容区块</h3>' +
+        '<div id="geSections"></div>' +
+        '<div class="sm-add-row">' +
+          '<select id="geSecType" aria-label="新增区块类型">' +
+            '<option value="text">文字段落</option>' +
+            '<option value="cards">卡片列表</option>' +
+            '<option value="list">要点列表</option>' +
+            '<option value="image">大图展示</option>' +
+          '</select>' +
+          '<button type="button" class="sm-btn primary" data-action="sec-add">＋ 添加区块</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="sm-card">' +
+        '<h3>页脚与高级选项</h3>' +
+        '<div class="sm-form-grid">' +
+          '<div class="sm-field full"><label>页脚文字</label><input class="sm-input" data-bind="footer.text" value="' + smEsc(footer.text || '') + '"></div>' +
+        '</div>' +
+        '<details style="margin-top:12px">' +
+          '<summary style="cursor:pointer; font-size:12.5px; color:#667085; font-weight:700">高级：直接编辑 JSON 源码</summary>' +
+          '<textarea class="sm-input" id="geRaw" rows="10" style="margin-top:8px; font-family:Consolas,Menlo,monospace; font-size:12px">' + smEsc(rawText) + '</textarea>' +
+          '<div class="sm-add-row"><button type="button" class="sm-btn" data-action="ge-apply-raw">把源码应用回表单</button></div>' +
+        '</details>' +
+      '</div>' +
+      '<div class="sm-note">当前预览地址：<a href="' + smEsc(previewUrl) + '" target="_blank" rel="noopener">' + smEsc(previewUrl) + '</a>（草稿不会公开，发布上线后访客才能看到）。</div>';
+    renderStdSections();
+    updateGeStatus();
+  }
+
+  async function saveStdDraft() {
+    if (!geState) return false;
+    const text = serializeStd(geState.data);
+    try {
+      const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(geState.slug) + '/draft', { content: text });
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return false;
+      }
+      if (res.ok && j.ok) {
+        geState.savedJSON = JSON.stringify(geState.data);
+        geState.source = 'draft';
+        updateGeStatus();
+        toast('草稿已保存（' + (j.savedAt || '') + '），刷新或重新进入不会丢失', 'ok');
+        return true;
+      }
+      toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      return false;
+    } catch (e) {
+      toast('保存失败：网络错误，请稍后重试', 'err');
+      return false;
+    }
+  }
+
+  async function publishStd() {
+    if (!geState) return;
+    if (!confirm('确定把「' + (geState.data.meta.title || geState.slug) + '」发布到线上吗？发布会立即对访客生效。')) return;
+    const ok = await saveStdDraft();
+    if (!ok) return;
+    try {
+      const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(geState.slug) + '/publish', {});
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (res.ok && j.ok) {
+        toast('已发布上线' + describeGit(j.git), 'ok');
+        await loadManagerSites();
+        await openStdEditor(geState.slug);
+      } else {
+        toast('发布失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      }
+    } catch (e) {
+      toast('发布失败：网络错误，请稍后重试', 'err');
+    }
+  }
+
+  async function publishFromList(slug) {
+    const s = smSites.find((x) => x.slug === slug);
+    if (!confirm('确定把「' + ((s && s.title) || slug) + '」当前内容发布到线上吗？发布会立即对访客生效。')) return;
+    try {
+      const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(slug) + '/publish', {});
+      if (res.status === 401) {
+        toast('登录已过期，请刷新页面重新登录', 'err');
+        setTimeout(() => location.reload(), 1500);
+        return;
+      }
+      if (res.ok && j.ok) {
+        toast('已发布上线' + describeGit(j.git), 'ok');
+        await loadManagerSites();
+      } else {
+        toast('发布失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      }
+    } catch (e) {
+      toast('发布失败：网络错误，请稍后重试', 'err');
+    }
+  }
+
+  if (smWrap) {
+    smWrap.addEventListener('input', (e) => {
+      if (!geState) return;
+      const t = e.target;
+      if (!t || !t.dataset) return;
+      if (t.dataset.bind) {
+        let v = t.value;
+        if (t.dataset.bind === 'theme.radius') { v = parseInt(v, 10); if (isNaN(v)) v = 0; }
+        setPath(geState.data, t.dataset.bind, v);
+        updateGeStatus();
+      } else if (t.dataset.sec !== undefined) {
+        const sec = geState.data.sections[Number(t.dataset.sec)];
+        if (!sec) return;
+        if (t.dataset.j !== undefined) {
+          const j = Number(t.dataset.j);
+          if (!Array.isArray(sec.items)) sec.items = [];
+          if (!sec.items[j]) sec.items[j] = {};
+          sec.items[j][t.dataset.field] = t.value;
+        } else {
+          sec[t.dataset.field] = t.value;
+        }
+        updateGeStatus();
+      }
+    });
+
+    smWrap.addEventListener('change', (e) => {
+      if (!geState) return;
+      const t = e.target;
+      if (t && t.dataset && t.dataset.bind === 'theme.font') {
+        setPath(geState.data, 'theme.font', t.value);
+        updateGeStatus();
+      }
+    });
+
+    smWrap.addEventListener('click', async (e) => {
+      const btn = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
+      if (!btn) return;
+      const act = btn.dataset.action;
+      const slug = btn.dataset.slug;
+
+      if (act === 'sm-close') { closeManager(); return; }
+      if (act === 'sm-new') { showCreateForm(); return; }
+      if (act === 'sm-cancel-create') {
+        const box = document.getElementById('smCreateBox');
+        if (box) box.innerHTML = '';
+        return;
+      }
+      if (act === 'sm-create') { await createSite(); return; }
+      if (act === 'sm-edit') {
+        if (slug === 'orange') {
+          closeManager();
+          toast('已切换到「橙赛主站」编辑器，保存草稿后记得点右上角「发布上线」', 'ok');
+          return;
+        }
+        await openStdEditor(slug);
+        return;
+      }
+      if (act === 'sm-publish') { await publishFromList(slug); return; }
+      if (act === 'sm-archive') {
+        const s = smSites.find((x) => x.slug === slug);
+        if (!confirm('确定归档删除子站「' + ((s && s.title) || slug) + '」吗？\n归档后会从首页移除并停止访问，旧文件会保留在服务器备份区。')) return;
+        btn.disabled = true;
+        try {
+          const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(slug) + '/archive', {});
+          if (res.ok && j.ok) {
+            toast('已归档' + describeGit(j.git), 'ok');
+            await loadManagerSites();
+          } else {
+            toast('归档失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+          }
+        } catch (err) {
+          toast('归档失败：网络错误', 'err');
+        } finally {
+          btn.disabled = false;
+        }
+        return;
+      }
+      if (act === 'sm-back') {
+        geState = null;
+        renderManager();
+        loadManagerSites();
+        return;
+      }
+      if (!geState) return;
+
+      if (act === 'ge-save') { await saveStdDraft(); return; }
+      if (act === 'ge-publish') { await publishStd(); return; }
+
+      const i = Number(btn.dataset.idx);
+      if (act === 'sec-add') {
+        const sel = document.getElementById('geSecType');
+        const type = sel ? sel.value : 'text';
+        const id = 'sec-' + Math.random().toString(36).slice(2, 8);
+        let blank;
+        if (type === 'text') blank = { id, type, title: '', body: '' };
+        else if (type === 'image') blank = { id, type, title: '', image: '', caption: '' };
+        else blank = { id, type, title: '', items: [type === 'cards' ? { title: '', desc: '', image: '', link: '' } : { title: '', desc: '' }] };
+        geState.data.sections.push(blank);
+        renderStdSections();
+        updateGeStatus();
+        const list = document.getElementById('geSections');
+        if (list && list.lastElementChild) list.lastElementChild.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      if (act === 'sec-up' || act === 'sec-down') {
+        const arr = geState.data.sections;
+        const to = act === 'sec-up' ? i - 1 : i + 1;
+        if (to < 0 || to >= arr.length) return;
+        const tmp = arr[i]; arr[i] = arr[to]; arr[to] = tmp;
+        renderStdSections();
+        updateGeStatus();
+        return;
+      }
+      if (act === 'sec-del') {
+        if (!confirm('确定删除这个区块吗？')) return;
+        geState.data.sections.splice(i, 1);
+        renderStdSections();
+        updateGeStatus();
+        return;
+      }
+      if (act === 'item-add') {
+        const sec = geState.data.sections[i];
+        if (!sec) return;
+        if (!Array.isArray(sec.items)) sec.items = [];
+        sec.items.push(sec.type === 'cards' ? { title: '', desc: '', image: '', link: '' } : { title: '', desc: '' });
+        renderStdSections();
+        updateGeStatus();
+        return;
+      }
+      if (act === 'item-del') {
+        const sec = geState.data.sections[i];
+        const j = Number(btn.dataset.j);
+        if (!sec || !Array.isArray(sec.items)) return;
+        sec.items.splice(j, 1);
+        renderStdSections();
+        updateGeStatus();
+        return;
+      }
+      if (act === 'ge-apply-raw') {
+        const ta = document.getElementById('geRaw');
+        if (!ta) return;
+        try {
+          const text = ta.value.trim();
+          const src = text.charAt(0) === '{' ? ('window.SITE_CONTENT = ' + text + ';') : text;
+          geState.data = normalizeStdData(parseContentJS(src));
+          geState.savedJSON = JSON.stringify(geState.data);
+          renderStdEditor();
+          toast('已把源码应用到表单，记得保存草稿', 'ok');
+        } catch (err) {
+          toast('源码格式不正确：' + (err.message || err), 'err');
+        }
+        return;
+      }
+    });
   }
 
   /* 供自动化测试 / 控制台调试使用 */

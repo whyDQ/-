@@ -16,3 +16,8 @@ wipe-yijnsim.sh
 editor-api-server.py
 setup-yijnsim-editor.sh
 fix-yijnsim-login.sh
+
+# 补充忽略（子站草稿/构建缓存）
+__pycache__/
+*.pyc
+*.tmp-*

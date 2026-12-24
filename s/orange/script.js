@@ -70,13 +70,13 @@
 
   /* ---------- Category Config ---------- */
   const DEFAULT_CATEGORIES = [
-    { key: 'engineering', label: '工科', icon: 'cpu', cls: 'cat-engineering', cover: 'assets/img/cover-challenge.jpg' },
-    { key: 'business', label: '商科', icon: 'briefcase', cls: 'cat-business', cover: 'assets/img/cover-business.jpg' },
-    { key: 'math', label: '数学建模', icon: 'sigma', cls: 'cat-math', cover: 'assets/img/cover-math.jpg' },
-    { key: 'code', label: '程序设计', icon: 'code', cls: 'cat-code', cover: 'assets/img/cover-compdesign.jpg' },
-    { key: 'art', label: '艺术', icon: 'palette', cls: 'cat-art', cover: 'assets/img/cover-ad.jpg' },
-    { key: 'practice', label: '社会实践', icon: 'flag', cls: 'cat-practice', cover: 'assets/img/cover-practice.jpg' },
-    { key: 'innovation', label: '创新创业', icon: 'rocket', cls: 'cat-innovation', cover: 'assets/img/cover-innovation.jpg' }
+    { key: 'engineering', label: '工科', icon: 'cpu', cls: 'cat-engineering', cover: '/assets/img/cover-challenge.jpg' },
+    { key: 'business', label: '商科', icon: 'briefcase', cls: 'cat-business', cover: '/assets/img/cover-business.jpg' },
+    { key: 'math', label: '数学建模', icon: 'sigma', cls: 'cat-math', cover: '/assets/img/cover-math.jpg' },
+    { key: 'code', label: '程序设计', icon: 'code', cls: 'cat-code', cover: '/assets/img/cover-compdesign.jpg' },
+    { key: 'art', label: '艺术', icon: 'palette', cls: 'cat-art', cover: '/assets/img/cover-ad.jpg' },
+    { key: 'practice', label: '社会实践', icon: 'flag', cls: 'cat-practice', cover: '/assets/img/cover-practice.jpg' },
+    { key: 'innovation', label: '创新创业', icon: 'rocket', cls: 'cat-innovation', cover: '/assets/img/cover-innovation.jpg' }
   ];
   const DEFAULT_COVERS = Object.fromEntries(DEFAULT_CATEGORIES.map((c) => [c.key, c.cover]));
   const CATEGORIES = { all: { label: '全部', icon: 'grid', cls: 'cat-all' } };
@@ -90,7 +90,7 @@
       if (!key || key === 'all') { warn(`categories 第 ${i + 1} 项的 key 无效（不能为空或 all），已跳过`); return; }
       if (CATEGORIES[key]) { warn(`categories 中 key「${key}」重复，后者已跳过`); return; }
       CATEGORIES[key] = { label: str(cat.label, key), icon: str(cat.icon, 'grid'), cls: str(cat.cls, 'cat-all') };
-      CATEGORY_COVERS[key] = str(cat.cover, DEFAULT_COVERS[key] || 'assets/img/cover-business.jpg');
+      CATEGORY_COVERS[key] = str(cat.cover, DEFAULT_COVERS[key] || '/assets/img/cover-business.jpg');
     });
   })();
   const CATEGORY_KEY_BY_LABEL = Object.fromEntries(
@@ -175,7 +175,7 @@
         mode,
         fee,
         feeUnit: str(def.feeUnit, ''),
-        cover: str(def.cover, CATEGORY_COVERS[catKey] || 'assets/img/cover-business.jpg'),
+        cover: str(def.cover, CATEGORY_COVERS[catKey] || '/assets/img/cover-business.jpg'),
         heat: num(def.heat, 0),
         featured: Boolean(def.featured),
         order: num(def.order, index + 1),
@@ -302,7 +302,7 @@
     contactLabel: '商务合作',
     contactEmail: 'bd@chengsai.cn',
     qrTitle: '关注公众号',
-    qrImage: 'assets/img/qr-code.png',
+    qrImage: '/assets/img/qr-code.png',
     qrAlt: '',
     qrLines: [],
     qrTags: [],
@@ -780,7 +780,7 @@
         </div>
         <div class="footer-col footer-qr">
           <h4>${escapeHTML(str(f.qrTitle, '关注公众号'))}</h4>
-          <div class="qr-tile"><img src="${escapeHTML(str(f.qrImage, 'assets/img/qr-code.png'))}" alt="${escapeHTML(str(f.qrAlt, ''))}" width="120" height="120"></div>
+          <div class="qr-tile"><img src="${escapeHTML(str(f.qrImage, '/assets/img/qr-code.png'))}" alt="${escapeHTML(str(f.qrAlt, ''))}" width="120" height="120"></div>
           <p>${list(f.qrLines).map((line) => escapeHTML(String(line))).join('<br>')}</p>
           <div class="qr-tags">${list(f.qrTags).map((t) => `<span>${escapeHTML(String(t))}</span>`).join('')}</div>
         </div>`;
@@ -1773,7 +1773,7 @@
       mode,
       fee: feeType === 'paid' ? fee : 0,
       feeUnit: feeType === 'paid' ? '队' : '',
-      cover: CATEGORY_COVERS[catKey] || CATEGORY_COVERS.business || 'assets/img/cover-business.jpg',
+      cover: CATEGORY_COVERS[catKey] || CATEGORY_COVERS.business || '/assets/img/cover-business.jpg',
       deadlineInDays: 0,
       openedDaysAgo: 0,
       heat: 1200,

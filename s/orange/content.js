@@ -12,7 +12,7 @@
    3. 截止日期二选一（两个都写时优先 deadline）：
       · deadline: '2027-03-15'  → 固定日期，当天 23:59:59 截止
       · deadlineInDays: 11      → 从今天起第 11 天截止（适合常驻演示数据）
-   4. 图片统一放在 assets/img/ 目录，用 'assets/img/文件名.jpg' 引用。
+   4. 图片统一放在 assets/img/ 目录，用 '/assets/img/文件名.jpg' 引用。
    5. 少量字段支持 HTML：
       · 轮播 titleHtml：<br> 换行、<em>橙色高亮</em>
       · 文章 body / tip：<h3> 小标题、<p> 段落、<ul><li> 列表、<strong> 加粗
@@ -41,13 +41,13 @@ window.SITE_CONTENT = {
      cls 为配色类（cat-engineering / cat-business / cat-math / cat-code / cat-art / cat-practice / cat-innovation）。
      =========================================================== */
   categories: [
-    { key: 'engineering', label: '工科', icon: 'cpu', cls: 'cat-engineering', cover: 'assets/img/cover-challenge.jpg' },
-    { key: 'business', label: '商科', icon: 'briefcase', cls: 'cat-business', cover: 'assets/img/cover-business.jpg' },
-    { key: 'math', label: '数学建模', icon: 'sigma', cls: 'cat-math', cover: 'assets/img/cover-math.jpg' },
-    { key: 'code', label: '程序设计', icon: 'code', cls: 'cat-code', cover: 'assets/img/cover-compdesign.jpg' },
-    { key: 'art', label: '艺术', icon: 'palette', cls: 'cat-art', cover: 'assets/img/cover-ad.jpg' },
-    { key: 'practice', label: '社会实践', icon: 'flag', cls: 'cat-practice', cover: 'assets/img/cover-practice.jpg' },
-    { key: 'innovation', label: '创新创业', icon: 'rocket', cls: 'cat-innovation', cover: 'assets/img/cover-innovation.jpg' }
+    { key: 'engineering', label: '工科', icon: 'cpu', cls: 'cat-engineering', cover: '/assets/img/cover-challenge.jpg' },
+    { key: 'business', label: '商科', icon: 'briefcase', cls: 'cat-business', cover: '/assets/img/cover-business.jpg' },
+    { key: 'math', label: '数学建模', icon: 'sigma', cls: 'cat-math', cover: '/assets/img/cover-math.jpg' },
+    { key: 'code', label: '程序设计', icon: 'code', cls: 'cat-code', cover: '/assets/img/cover-compdesign.jpg' },
+    { key: 'art', label: '艺术', icon: 'palette', cls: 'cat-art', cover: '/assets/img/cover-ad.jpg' },
+    { key: 'practice', label: '社会实践', icon: 'flag', cls: 'cat-practice', cover: '/assets/img/cover-practice.jpg' },
+    { key: 'innovation', label: '创新创业', icon: 'rocket', cls: 'cat-innovation', cover: '/assets/img/cover-innovation.jpg' }
   ],
 
   /* ===========================================================
@@ -125,7 +125,7 @@ window.SITE_CONTENT = {
           { icon: 'users', text: '团队赛 4–6 人' },
           { icon: 'coin', text: '免报名费' }
         ],
-        image: 'assets/img/banner-1.jpg',
+        image: '/assets/img/banner-1.jpg',
         imageAlt: '大学生团队围坐讨论商业方案'
       },
       {
@@ -139,7 +139,7 @@ window.SITE_CONTENT = {
           { icon: 'users', text: '3 人组队' },
           { icon: 'medal', text: '国家级 A 类' }
         ],
-        image: 'assets/img/banner-2.jpg',
+        image: '/assets/img/banner-2.jpg',
         imageAlt: '数据分析仪表盘界面',
         theme: 'cool'
       },
@@ -154,7 +154,7 @@ window.SITE_CONTENT = {
           { icon: 'users', text: '团队赛 3–15 人' },
           { icon: 'rocket', text: '国赛直通' }
         ],
-        image: 'assets/img/banner-3.jpg',
+        image: '/assets/img/banner-3.jpg',
         imageAlt: '创业团队在路演现场向观众展示项目',
         flip: true
       }
@@ -190,7 +190,7 @@ window.SITE_CONTENT = {
       categories: ['business', 'innovation'],
       mode: '线下',
       fee: 0,
-      cover: 'assets/img/cover-business.jpg',
+      cover: '/assets/img/cover-business.jpg',
       deadlineInDays: 11,
       openedDaysAgo: 6,
       heat: 9860,
@@ -212,7 +212,7 @@ window.SITE_CONTENT = {
       mode: '线上',
       fee: 60,
       feeUnit: '队',
-      cover: 'assets/img/cover-math.jpg',
+      cover: '/assets/img/cover-math.jpg',
       deadlineInDays: 25,
       openedDaysAgo: 12,
       heat: 9240,
@@ -233,7 +233,7 @@ window.SITE_CONTENT = {
       categories: ['innovation', 'business', 'practice', 'engineering'],
       mode: '线上线下',
       fee: 0,
-      cover: 'assets/img/cover-innovation.jpg',
+      cover: '/assets/img/cover-innovation.jpg',
       deadlineInDays: 18,
       openedDaysAgo: 3,
       heat: 11250,
@@ -255,7 +255,7 @@ window.SITE_CONTENT = {
       mode: '线上',
       fee: 80,
       feeUnit: '队',
-      cover: 'assets/img/cover-acm.jpg',
+      cover: '/assets/img/cover-acm.jpg',
       deadlineInDays: 7,
       openedDaysAgo: 9,
       heat: 8730,
@@ -276,7 +276,7 @@ window.SITE_CONTENT = {
       categories: ['art', 'innovation'],
       mode: '线上',
       fee: 0,
-      cover: 'assets/img/cover-ad.jpg',
+      cover: '/assets/img/cover-ad.jpg',
       deadlineInDays: 32,
       openedDaysAgo: 5,
       heat: 7680,
@@ -297,7 +297,7 @@ window.SITE_CONTENT = {
       categories: ['business', 'math'],
       mode: '线上',
       fee: 0,
-      cover: 'assets/img/cover-market.jpg',
+      cover: '/assets/img/cover-market.jpg',
       deadlineInDays: 3,
       openedDaysAgo: 14,
       heat: 8450,
@@ -318,7 +318,7 @@ window.SITE_CONTENT = {
       categories: ['engineering', 'practice', 'innovation'],
       mode: '线上线下',
       fee: 0,
-      cover: 'assets/img/cover-challenge.jpg',
+      cover: '/assets/img/cover-challenge.jpg',
       deadlineInDays: 45,
       openedDaysAgo: 8,
       heat: 10320,
@@ -339,7 +339,7 @@ window.SITE_CONTENT = {
       categories: ['practice', 'innovation'],
       mode: '线上',
       fee: 0,
-      cover: 'assets/img/cover-practice.jpg',
+      cover: '/assets/img/cover-practice.jpg',
       deadlineInDays: 60,
       openedDaysAgo: 1,
       heat: 6420,
@@ -361,7 +361,7 @@ window.SITE_CONTENT = {
       mode: '线下',
       fee: 30,
       feeUnit: '队',
-      cover: 'assets/img/cover-ecommerce.jpg',
+      cover: '/assets/img/cover-ecommerce.jpg',
       deadlineInDays: 14,
       openedDaysAgo: 4,
       heat: 8120,
@@ -382,7 +382,7 @@ window.SITE_CONTENT = {
       categories: ['innovation', 'business', 'engineering'],
       mode: '线上',
       fee: 0,
-      cover: 'assets/img/cover-fintech.jpg',
+      cover: '/assets/img/cover-fintech.jpg',
       deadlineInDays: 21,
       openedDaysAgo: 2,
       heat: 7910,
@@ -403,7 +403,7 @@ window.SITE_CONTENT = {
       categories: ['math', 'business'],
       mode: '线上',
       fee: 0,
-      cover: 'assets/img/cover-stat.jpg',
+      cover: '/assets/img/cover-stat.jpg',
       deadlineInDays: 38,
       openedDaysAgo: 10,
       heat: 5890,
@@ -425,7 +425,7 @@ window.SITE_CONTENT = {
       mode: '线上',
       fee: 50,
       feeUnit: '队',
-      cover: 'assets/img/cover-digitalart.jpg',
+      cover: '/assets/img/cover-digitalart.jpg',
       deadlineInDays: 28,
       openedDaysAgo: 7,
       heat: 5230,
@@ -446,7 +446,7 @@ window.SITE_CONTENT = {
       categories: ['code', 'engineering', 'art'],
       mode: '线上',
       fee: 0,
-      cover: 'assets/img/cover-compdesign.jpg',
+      cover: '/assets/img/cover-compdesign.jpg',
       deadlineInDays: 35,
       openedDaysAgo: 11,
       heat: 7010,
@@ -486,7 +486,7 @@ window.SITE_CONTENT = {
       date: '12.15',
       read: '2.4 万阅读',
       readTime: '8 分钟阅读',
-      cover: 'assets/img/guide-feature.jpg',
+      cover: '/assets/img/guide-feature.jpg',
       coverAlt: '大学生团队围坐讨论商业方案',
       excerpt: '选题拆解、调研建模、财务测算到路演答辩，一张可执行的备赛时间表。',
       lead: '第一次打商赛，最怕的不是不会，而是不知道先做什么。把 30 天拆成 4 个阶段，每一步都有明确的交付物。',
@@ -514,7 +514,7 @@ window.SITE_CONTENT = {
       date: '12.14',
       read: '1.8 万阅读',
       readTime: '6 分钟阅读',
-      cover: 'assets/img/guide-plan.jpg',
+      cover: '/assets/img/guide-plan.jpg',
       coverAlt: '正在纸上书写商业计划笔记',
       lead: '评委平均只花 8 分钟初筛一份商业计划书。决定他是否继续读下去的，往往不是你写了多少，而是这 5 个细节。',
       body: `
@@ -539,7 +539,7 @@ window.SITE_CONTENT = {
       date: '12.12',
       read: '2.1 万阅读',
       readTime: '7 分钟阅读',
-      cover: 'assets/img/guide-postgrad.jpg',
+      cover: '/assets/img/guide-postgrad.jpg',
       coverAlt: '阶梯教室里的大学课堂',
       lead: '竞赛不是越多越好。对保研来说，含金量、时间投入与专业匹配度，三者缺一不可。',
       body: `
@@ -566,7 +566,7 @@ window.SITE_CONTENT = {
       date: '12.10',
       read: '1.2 万阅读',
       readTime: '5 分钟阅读',
-      cover: 'assets/img/guide-team.jpg',
+      cover: '/assets/img/guide-team.jpg',
       coverAlt: '大学生团队在咖啡馆讨论项目',
       lead: '商赛组队最怕“熟人凑数”。专业互补、目标一致、时间可控，比“关系好”重要得多。',
       body: `
@@ -648,7 +648,7 @@ window.SITE_CONTENT = {
     contactLabel: '商务合作',
     contactEmail: 'bd@boosbiz.com',
     qrTitle: '关注公众号',
-    qrImage: 'assets/img/qr-code.png',
+    qrImage: '/assets/img/qr-code.png',
     qrAlt: '橙赛微信公众号二维码',
     qrLines: ['扫码关注「橙赛」公众号', '获取最新赛事日历与备赛资料'],
     qrTags: ['赛事提醒', '备赛资料', '实习内推'],
