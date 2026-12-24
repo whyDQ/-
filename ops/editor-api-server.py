@@ -772,7 +772,7 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(500, {'ok': False, 'error': '发布失败：' + str(exc)})
         git_info = git_sync_best_effort('发布子站：%s（%s）' % (site.get('title') or slug, slug))
         return self._json(200, {
-            'ok': True, 'slug': slug, 'url': '/s/%s/' % slug,
+            'ok': True, 'slug': slug, 'url': '/s/%s/index.html' % slug,
             'publishedAt': site['updatedAt'], 'bytes': len(content.encode('utf-8')), 'git': git_info,
         })
 

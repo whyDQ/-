@@ -21,8 +21,11 @@
   }
 
   function siteHref(site) {
-    if (site.path) return normalizeUrl(site.path);
-    return '/s/' + encodeURIComponent(site.slug || '') + '/';
+    var p = normalizeUrl(site.path || '');
+    if (/^https?:\/\//i.test(p)) return p;
+    if (p && /\/index\.html$/.test(p)) return p;
+    if (p) return p.replace(/\/?$/, '/') + 'index.html';
+    return '/s/' + encodeURIComponent(site.slug || '') + '/index.html';
   }
 
   function render(sites) {

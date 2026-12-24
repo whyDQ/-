@@ -65,7 +65,7 @@
     '<a class="ss-skip" href="#ss-main">跳到主要内容</a>' +
     '<header class="ss-header">' +
       '<div class="ss-header-inner">' +
-        '<a class="ss-brand" href="/s/' + esc(meta.slug || '') + '/">' +
+        '<a class="ss-brand" href="/s/' + esc(meta.slug || '') + '/index.html">' +
           '<span class="ss-brand-dot" aria-hidden="true">' + esc(siteTitle.charAt(0)) + '</span>' +
           '<span class="ss-brand-name">' + esc(siteTitle) + '</span>' +
         '</a>' +

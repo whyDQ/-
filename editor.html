@@ -2491,7 +2491,7 @@
     const statusChip = geState.source === 'draft'
       ? '<span class="sm-chip draft">草稿（未发布）</span>'
       : '<span class="sm-chip published">已发布</span>';
-    const previewUrl = publicBase() + '/s/' + encodeURIComponent(geState.slug) + '/';
+    const previewUrl = publicBase() + '/s/' + encodeURIComponent(geState.slug) + '/index.html';
     const rawText = serializeStd(d);
     smWrap.innerHTML =
       '<div class="sm-top">' +
