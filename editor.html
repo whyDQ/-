@@ -46,6 +46,12 @@
   .sm-main{min-width:0}
   .sm-toc{position:sticky; top:86px; background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:10px 8px; max-height:calc(100vh - 102px); overflow:auto}
   .sm-toc-title{font-size:11px; letter-spacing:.06em; color:#98A1AE; font-weight:700; padding:2px 8px 8px}
+  .sm-headwrap{position:sticky; top:0; z-index:6; background:#F5F7FA; padding-top:4px; margin-bottom:8px}
+  .sm-headwrap .sm-top{position:static; margin-bottom:8px}
+  .sm-tabs{display:flex; gap:8px; flex-wrap:wrap}
+  .sm-tab{height:36px; padding:0 16px; border-radius:10px; border:1px solid #E6E9EF; background:#fff; color:#475569; font-size:13px; font-weight:700; cursor:pointer; font-family:inherit}
+  .sm-tab:hover{border-color:#FF6B00; color:#C2410C}
+  .sm-tab.on{background:#FF6B00; border-color:#FF6B00; color:#fff}
   .sm-toc a{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:9px; color:#4B5563; font-size:13px; line-height:1.35; text-decoration:none; margin-bottom:3px; border-left:3px solid transparent}
   .sm-toc a b{font-size:10.5px; font-weight:700; color:#B6BCC6; font-variant-numeric:tabular-nums}
   .sm-toc a:hover{background:#F5F7FA; color:#14161A}
@@ -194,7 +200,6 @@
     smEl.hidden = false;
     document.body.classList.add('sm-open');
     renderManager();
-    loadManagerSites();
   }
 
   function closeManager() {
@@ -204,23 +209,177 @@
     geState = null;
   }
 
+  let managerTab = 'sites';
+  let homeItems = null;
+  let homeEditing = -1;
+  let homeDirty = false;
+
   function renderManager() {
-    smWrap.innerHTML =
+    smWrap.innerHTML = '<div class="sm-headwrap" id="smHead"></div><div id="smBody"></div>';
+    renderHead();
+    if (managerTab === 'sites') {
+      renderSitesBody();
+      loadManagerSites();
+    } else {
+      loadHome();
+    }
+  }
+
+  function renderHead() {
+    const head = document.getElementById('smHead');
+    if (!head) return;
+    let actions = '';
+    if (managerTab === 'sites') {
+      actions = '<button type="button" class="sm-btn primary" data-action="sm-new">＋ 新建子站</button>';
+    } else if (homeEditing >= 0) {
+      actions = '<span id="hmStatus" class="sm-top-sub"></span>' +
+        '<button type="button" class="sm-btn" data-action="hm-back">← 返回列表</button>' +
+        '<button type="button" class="sm-btn primary" data-action="hm-save">保存修改</button>';
+    } else {
+      actions = '<span id="hmStatus" class="sm-top-sub"></span>' +
+        '<button type="button" class="sm-btn primary" data-action="hm-add">＋ 新增' + (managerTab === 'data' ? '指标' : '攻略') + '</button>';
+    }
+    head.innerHTML =
       '<div class="sm-top">' +
-        '<div class="sm-top-title">子站管理 <span class="sm-top-sub">首页卡片与各子站内容统一在这里维护</span></div>' +
-        '<div class="sm-actions">' +
-          '<button type="button" class="sm-btn primary" data-action="sm-new">＋ 新建子站</button>' +
-          '<button type="button" class="sm-btn" data-action="sm-logout">退出登录</button>' +
-        '</div>' +
+        '<div class="sm-top-title">内容管理 <span class="sm-top-sub">赛事通知 / 备赛攻略 / 行业数据</span></div>' +
+        '<div class="sm-actions">' + actions + '<button type="button" class="sm-btn" data-action="sm-logout">退出登录</button></div>' +
       '</div>' +
+      '<div class="sm-tabs">' +
+        '<button type="button" class="sm-tab' + (managerTab === 'sites' ? ' on' : '') + '" data-action="tab" data-tab="sites">赛事通知</button>' +
+        '<button type="button" class="sm-tab' + (managerTab === 'guide' ? ' on' : '') + '" data-action="tab" data-tab="guide">备赛攻略</button>' +
+        '<button type="button" class="sm-tab' + (managerTab === 'data' ? ' on' : '') + '" data-action="tab" data-tab="data">行业数据</button>' +
+      '</div>';
+    updateHmStatus();
+  }
+
+  function renderSitesBody() {
+    const body = document.getElementById('smBody');
+    if (!body) return;
+    body.innerHTML =
       '<div class="sm-note">每场比赛拥有独立子域名站点（<b>标识.boosbiz.com</b>），主站只展示比赛列表与概要。编辑内容先「保存草稿」，确认无误后点「发布上线」，访客刷新即可看到最新内容；发布后会自动尝试提交并推送到 git 仓库。</div>' +
       '<div id="smCreateBox"></div>' +
       '<div id="smList"><div class="sm-empty">正在加载子站列表…</div></div>';
   }
 
+  function updateHmStatus() {
+    const s = document.getElementById('hmStatus');
+    if (s) s.textContent = homeDirty ? '● 有未保存修改' : (homeItems ? '已保存' : '');
+  }
+
+  async function loadHome() {
+    const body = document.getElementById('smBody');
+    if (!body) return;
+    body.innerHTML = '<div class="sm-empty">正在加载内容…</div>';
+    try {
+      const res = await fetch('/api/home-content', { cache: 'no-store' });
+      if (res.status === 401) { toast('登录已过期，请刷新页面重新登录', 'err'); setTimeout(() => location.reload(), 1500); return; }
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+      homeItems = Array.isArray(j.items) ? j.items : [];
+      homeEditing = -1;
+      homeDirty = false;
+      renderHome();
+      updateHmStatus();
+    } catch (e) {
+      body.innerHTML = '<div class="sm-empty">加载失败：' + smEsc(e.message || e) + '</div>';
+    }
+  }
+
+  function renderHome() {
+    const body = document.getElementById('smBody');
+    if (!body || !homeItems) return;
+    if (homeEditing >= 0) { renderHomeEditor(); return; }
+    const rows = homeItems.map((it, i) => ({ it, i })).filter((x) => x.it.type === managerTab);
+    let html = '<div class="sm-note">' + (managerTab === 'guide'
+      ? '备赛攻略显示在主站「备赛攻略」栏目。点一条进入编辑，改完点顶部「保存修改」立即生效。'
+      : '行业数据显示在主站「行业数据」栏目，每个指标含多期数据。点一条进入编辑，改完点顶部「保存修改」立即生效。') + '</div>';
+    html += '<div class="sm-status-line">共 ' + rows.length + ' 条</div>';
+    html += rows.map(({ it, i }) =>
+      '<div class="sm-row sm-row-link" data-action="hm-edit" data-idx="' + i + '">' +
+        '<div class="sm-row-main">' +
+          '<div class="sm-row-title">' + smEsc(it.title || it.id) +
+            '<span class="sm-chip ' + (it.status === 'published' ? 'published' : 'draft') + '">' + (it.status === 'published' ? '已发布' : '草稿') + '</span>' +
+            (it.featured ? '<span class="sm-chip builtin">推荐</span>' : '') +
+          '</div>' +
+          '<div class="sm-row-meta">' + smEsc(it.category || '') + (it.date ? ' · ' + smEsc(it.date) : '') + ' · ' + smEsc(it.id) + '</div>' +
+        '</div>' +
+        '<div class="sm-actions">' +
+          '<button type="button" class="sm-btn danger" data-action="hm-del" data-idx="' + i + '">删除</button>' +
+          '<button type="button" class="sm-btn primary" data-action="hm-edit" data-idx="' + i + '">编辑</button>' +
+        '</div>' +
+      '</div>').join('') || '<div class="sm-empty">还没有内容，点右上角「新增」。</div>';
+    body.innerHTML = html;
+  }
+
+  function hmField(label, key, val, ph) {
+    return '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-hm="' + key + '" value="' + smEsc(val == null ? '' : val) + '"' + (ph ? ' placeholder="' + smEsc(ph) + '"' : '') + '></div>';
+  }
+  function hmArea(label, key, val, rows) {
+    return '<div class="sm-field full"><label>' + label + '</label><textarea class="sm-input" rows="' + (rows || 3) + '" data-hm="' + key + '">' + smEsc(val == null ? '' : val) + '</textarea></div>';
+  }
+  function hmSelect(label, key, val, opts) {
+    return '<div class="sm-field"><label>' + label + '</label><select class="sm-input" data-hm="' + key + '">' + opts.map((o) => '<option value="' + o[0] + '"' + (String(val) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
+  }
+  function hmPointRow(j, p) {
+    return '<div class="sm-item"><div class="sm-item-head"><span>第 ' + (j + 1) + ' 期</span><button type="button" class="sm-btn danger" data-action="hm-point-del" data-j="' + j + '">删除</button></div>' +
+      '<div class="sm-form-grid">' +
+      '<div class="sm-field"><label>期次（如 1–2月）</label><input class="sm-input" data-hm-point="' + j + '" data-hm-pf="label" value="' + smEsc(p.label || '') + '"></div>' +
+      '<div class="sm-field"><label>数值</label><input class="sm-input" data-hm-point="' + j + '" data-hm-pf="value" value="' + (p.value == null ? '' : p.value) + '"></div>' +
+      '<div class="sm-field"><label>同比 %（可空）</label><input class="sm-input" data-hm-point="' + j + '" data-hm-pf="yoy" value="' + (p.yoy == null ? '' : p.yoy) + '"></div>' +
+      '<div class="sm-field"><label>来源链接（可空）</label><input class="sm-input" data-hm-point="' + j + '" data-hm-pf="source" value="' + smEsc(p.source || '') + '"></div>' +
+      '</div></div>';
+  }
+
+  function renderHomeEditor() {
+    const body = document.getElementById('smBody');
+    const it = homeItems && homeItems[homeEditing];
+    if (!body || !it) return;
+    const isData = it.type === 'data';
+    let h = '<div class="sm-card"><h3>' + (isData ? '数据指标信息' : '攻略信息') + '</h3><div class="sm-form-grid">' +
+      hmField('标题', 'title', it.title) +
+      hmField('分类', 'category', it.category, isData ? '如 消费零售' : '如 选题立项') +
+      hmArea('摘要（列表和卡片上显示）', 'summary', it.summary, 3) +
+      hmArea('首屏标题（可换行，可留空）', 'headline', it.headline, 2) +
+      hmField('日期（YYYY-MM-DD）', 'date', it.date) +
+      hmField('标签（用逗号分隔）', 'tags', (it.tags || []).join('，')) +
+      hmSelect('状态', 'status', it.status || 'published', [['published', '已发布'], ['draft', '草稿']]) +
+      hmSelect('是否推荐', 'featured', it.featured ? 'yes' : 'no', [['no', '否'], ['yes', '是']]) +
+      '</div></div>';
+    if (!isData) {
+      h += '<div class="sm-card"><h3>攻略正文</h3><div class="sm-form-grid">' +
+        hmArea('正文（空行分段；行首 ## 是小标题，行首 > 是引用）', 'body', it.body, 14) +
+        hmField('关联赛事编号（如 ecommerce，可留空）', 'related', it.related) +
+        hmField('原文链接（可留空）', 'source', it.source) +
+        '</div></div>';
+    } else {
+      h += '<div class="sm-card"><h3>数据口径</h3><div class="sm-form-grid">' +
+        hmField('单位（如 亿元）', 'unit', it.unit) +
+        hmField('年份（如 2026）', 'year', it.year) +
+        hmField('数据来源机构', 'sourceName', it.sourceName, '如 国家统计局') +
+        hmField('来源链接', 'source', it.source) +
+        '</div></div>';
+      h += '<div class="sm-card"><h3>数据明细（按期次，从早到晚）</h3><div id="hmPoints">' +
+        (it.points || []).map((p, j) => hmPointRow(j, p)).join('') +
+        '</div><div class="sm-add-row"><button type="button" class="sm-btn" data-action="hm-point-add">＋ 添加一期</button></div></div>';
+    }
+    body.innerHTML = h;
+  }
+
+  async function saveHome() {
+    if (!homeItems) return;
+    try {
+      const res = await fetch('/api/home-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: homeItems }) });
+      const j = await res.json().catch(() => ({}));
+      if (res.status === 401) { toast('登录已过期，请刷新页面重新登录', 'err'); setTimeout(() => location.reload(), 1500); return; }
+      if (res.ok && j.ok) { homeDirty = false; updateHmStatus(); toast('已保存' + describeGit(j.git), 'ok'); }
+      else toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+    } catch (e) { toast('保存失败：网络错误', 'err'); }
+  }
+
   async function loadManagerSites() {
     const box = document.getElementById('smList');
-    if (box) box.innerHTML = '<div class="sm-empty">正在加载子站列表…</div>';
+    if (!box) return;
+    box.innerHTML = '<div class="sm-empty">正在加载子站列表…</div>';
     try {
       const res = await fetch('/api/sites', { cache: 'no-store' });
       if (res.status === 401) {
@@ -978,6 +1137,32 @@
       }
     });
 
+    smWrap.addEventListener('input', (e) => {
+      const t = e.target;
+      if (!t || !t.dataset) return;
+      if (t.dataset.hm !== undefined && homeItems && homeEditing >= 0) {
+        const it = homeItems[homeEditing];
+        if (!it) return;
+        const f = t.dataset.hm;
+        if (f === 'tags') it.tags = String(t.value || '').split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
+        else if (f === 'featured') it.featured = (t.value === 'yes');
+        else it[f] = t.value;
+        homeDirty = true;
+        updateHmStatus();
+      } else if (t.dataset.hmPoint !== undefined && homeItems && homeEditing >= 0) {
+        const it = homeItems[homeEditing];
+        const p = (it.points || [])[Number(t.dataset.hmPoint)];
+        if (!p) return;
+        const f = t.dataset.hmPf;
+        if (f === 'value' || f === 'yoy') {
+          const v = String(t.value).trim();
+          p[f] = v === '' ? null : Number(v);
+        } else p[f] = t.value;
+        homeDirty = true;
+        updateHmStatus();
+      }
+    });
+
     smWrap.addEventListener('click', async (e) => {
       const btn = e.target && e.target.closest ? e.target.closest('[data-action]') : null;
       if (!btn) return;
@@ -998,6 +1183,71 @@
       if (act === 'sm-create') { await createSite(); return; }
       if (act === 'sm-preview') {
         window.open('/api/sites/' + encodeURIComponent(slug) + '/preview', '_blank');
+        return;
+      }
+      if (act === 'tab') {
+        managerTab = btn.dataset.tab || 'sites';
+        homeEditing = -1;
+        homeDirty = false;
+        renderManager();
+        return;
+      }
+      if (act === 'hm-edit') {
+        homeEditing = Number(btn.dataset.idx);
+        renderHead();
+        renderHome();
+        return;
+      }
+      if (act === 'hm-back') {
+        homeEditing = -1;
+        renderHead();
+        renderHome();
+        return;
+      }
+      if (act === 'hm-save') { await saveHome(); return; }
+      if (act === 'hm-add') {
+        if (!homeItems) homeItems = [];
+        const stamp = Date.now().toString(36);
+        const today = new Date().toISOString().slice(0, 10);
+        if (managerTab === 'data') {
+          homeItems.push({ id: 'data-' + stamp, type: 'data', title: '新指标', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], unit: '', sourceName: '', year: String(new Date().getFullYear()), source: '', cover: 'data', date: today, points: [{ label: '', value: 0, yoy: null, source: '' }] });
+        } else {
+          homeItems.push({ id: 'guide-' + stamp, type: 'guide', title: '新攻略', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], related: '', source: '', cover: 'guide', date: today });
+        }
+        homeEditing = homeItems.length - 1;
+        homeDirty = true;
+        renderHead();
+        renderHome();
+        return;
+      }
+      if (act === 'hm-del') {
+        const di = Number(btn.dataset.idx);
+        const dit = homeItems && homeItems[di];
+        if (!dit) return;
+        if (!confirm('确定删除「' + (dit.title || dit.id) + '」吗？删除后需点「保存修改」才会生效。')) return;
+        homeItems.splice(di, 1);
+        homeDirty = true;
+        renderHome();
+        updateHmStatus();
+        return;
+      }
+      if (act === 'hm-point-add') {
+        const pit = homeItems && homeItems[homeEditing];
+        if (!pit) return;
+        if (!Array.isArray(pit.points)) pit.points = [];
+        pit.points.push({ label: '', value: 0, yoy: null, source: '' });
+        homeDirty = true;
+        renderHomeEditor();
+        updateHmStatus();
+        return;
+      }
+      if (act === 'hm-point-del') {
+        const pit2 = homeItems && homeItems[homeEditing];
+        if (!pit2 || !Array.isArray(pit2.points)) return;
+        pit2.points.splice(Number(btn.dataset.j), 1);
+        homeDirty = true;
+        renderHomeEditor();
+        updateHmStatus();
         return;
       }
       if (act === 'sm-edit') {

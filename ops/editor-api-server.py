@@ -32,6 +32,8 @@ BACKUP_DIR = os.environ.get('EDITOR_BACKUP_DIR', '/backups')
 DRAFTS_DIR = os.path.join(BACKUP_DIR, 'drafts')
 SITE_BACKUPS_DIR = os.path.join(BACKUP_DIR, 'sites')
 ARCHIVE_DIR = os.path.join(BACKUP_DIR, 'archive')
+HOME_CONTENT = os.path.join(DATA_DIR, 'boosbiz-content.json')
+HOME_BACKUP_DIR = os.path.join(BACKUP_DIR, 'home-content')
 PASS_FILE = os.environ.get('EDITOR_PASS_FILE', '/run/editor-password')
 PHONE = os.environ.get('EDITOR_PHONE', '').strip()          # 绑定的登录手机号（11 位）
 SMS_SECRET_ID = os.environ.get('TENCENT_SMS_SECRET_ID', '').strip()
@@ -726,6 +728,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/sites':
             return self._list_sites()
 
+        if path == '/api/home-content':
+            return self._get_home_content()
+
         m = re.match(r'^/api/sites/([a-z0-9-]+)/preview$', path)
         if m:
             return self._preview_site(m.group(1))
@@ -783,6 +788,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {'ok': True}, [
                 ('Set-Cookie', 'yb_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict'),
             ])
+        if path == '/api/home-content':
+            if not self._authed():
+                return self._unauth()
+            return self._save_home_content(raw)
         if path == '/api/save':
             if not self._authed():
                 return self._unauth()
@@ -1009,6 +1018,65 @@ class Handler(BaseHTTPRequestHandler):
             item['hasPublished'] = os.path.exists(published_file(slug))
             out.append(item)
         return self._json(200, {'ok': True, 'sites': out})
+
+    def _get_home_content(self):
+        try:
+            with open(HOME_CONTENT, 'r', encoding='utf-8') as f:
+                items = json.load(f)
+        except Exception:
+            items = []
+        if not isinstance(items, list):
+            items = []
+        return self._json(200, {'ok': True, 'items': items})
+
+    def _save_home_content(self, raw):
+        data = self._body_json(raw)
+        if data is None or not isinstance(data.get('items'), list):
+            return self._json(400, {'ok': False, 'error': '请求格式不正确'})
+        items = data['items']
+        if len(items) > 500:
+            return self._json(400, {'ok': False, 'error': '内容条数过多'})
+        seen = set()
+        for it in items:
+            if not isinstance(it, dict):
+                return self._json(400, {'ok': False, 'error': '内容格式不正确'})
+            iid = str(it.get('id') or '').strip()
+            if not re.match(r'^[a-z0-9][a-z0-9_-]{0,72}$', iid):
+                return self._json(400, {'ok': False, 'error': '编号不合法（只能小写字母、数字、- 和 _）：' + iid[:24]})
+            if iid in seen:
+                return self._json(400, {'ok': False, 'error': '编号重复：' + iid})
+            seen.add(iid)
+            if it.get('type') not in ('guide', 'data', 'event'):
+                return self._json(400, {'ok': False, 'error': '类型不正确：' + iid})
+            if not str(it.get('title') or '').strip():
+                return self._json(400, {'ok': False, 'error': '标题不能为空：' + iid})
+            if it.get('type') == 'data':
+                pts = it.get('points')
+                if not isinstance(pts, list) or not pts:
+                    return self._json(400, {'ok': False, 'error': '数据指标至少需要一期数据：' + iid})
+                for p in pts:
+                    if not isinstance(p, dict) or not str(p.get('label') or '').strip():
+                        return self._json(400, {'ok': False, 'error': '数据期次缺少名称：' + iid})
+                    if not isinstance(p.get('value'), (int, float)):
+                        return self._json(400, {'ok': False, 'error': '数据数值必须是数字：' + iid})
+        try:
+            os.makedirs(HOME_BACKUP_DIR, exist_ok=True)
+            if os.path.exists(HOME_CONTENT):
+                shutil.copy2(HOME_CONTENT, os.path.join(HOME_BACKUP_DIR, 'boosbiz-content-' + stamp_ms() + '.json'))
+            files = sorted(f for f in os.listdir(HOME_BACKUP_DIR) if f.endswith('.json'))
+            for old in files[:-40]:
+                try:
+                    os.remove(os.path.join(HOME_BACKUP_DIR, old))
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        try:
+            atomic_write(HOME_CONTENT, json.dumps(items, ensure_ascii=False, indent=2) + '\n')
+        except OSError as exc:
+            return self._json(500, {'ok': False, 'error': '保存失败：' + str(exc)})
+        git_info = git_sync_best_effort('更新主站内容（备赛攻略/行业数据）')
+        return self._json(200, {'ok': True, 'count': len(items), 'savedAt': now_iso(), 'git': git_info})
 
     def _get_site_content(self, slug, query):
         sites = load_sites()
