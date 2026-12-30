@@ -34,6 +34,8 @@
   .sm-row{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:13px 16px; background:#fff; border:1px solid #E6E9EF; border-radius:13px; margin-bottom:10px}
   .sm-row-link{cursor:pointer; transition:border-color .15s, box-shadow .15s}
   .sm-row-link:hover{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.10)}
+  .sm-hint{margin:3px 0 0; font-size:11px; color:#7A8291; line-height:1.6}
+  .sm-hint b{color:#5B6472; font-weight:700}
   .sm-img-row{display:flex; gap:8px; align-items:center}
   .sm-img-row .sm-input{flex:1; min-width:0}
   .sm-img-row .sm-btn{flex:0 0 auto; height:34px; padding:0 12px; font-size:12px; white-space:nowrap}
@@ -381,7 +383,7 @@
       if (type === 'text') {
         inner += '<div class="sm-field full"><label>正文（每段一行，空行分段）</label><textarea class="sm-input" rows="4" data-sec="' + i + '" data-field="body">' + smEsc(sec.body || '') + '</textarea></div>';
       } else if (type === 'image') {
-        inner += '<div class="sm-field full"><label>图片地址（可点右侧「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div></div>' +
+        inner += '<div class="sm-field full"><label>图片地址（可点右侧「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div><p class="sm-hint"><b>建议 1600×900（16:9）</b>，jpg/png/webp，≤8MB。图片铺满整行、最高显示 560px，图注在图片下方；重要内容别贴边，主体放中间。</p></div>' +
           '<div class="sm-field full"><label>图片说明（可选）</label><input class="sm-input" data-sec="' + i + '" data-field="caption" value="' + smEsc(sec.caption || '') + '"></div>';
       } else {
         const items = Array.isArray(sec.items) ? sec.items : [];
@@ -393,7 +395,7 @@
                 '<div class="sm-field"><label>标题</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
                 '<div class="sm-field"><label>链接（可选，填网址或 /s/xxx/index.html）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="link" value="' + smEsc(it.link || '') + '" placeholder="https://… 或 /s/xxx/index.html"></div>' +
                 '<div class="sm-field full"><label>说明</label><textarea class="sm-input" rows="2" data-sec="' + i + '" data-j="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div>' +
-                '<div class="sm-field full"><label>图片地址（可选，可点「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="image" value="' + smEsc(it.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div></div>' +
+                '<div class="sm-field full"><label>图片地址（可选，可点「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="image" value="' + smEsc(it.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div><p class="sm-hint"><b>建议 800×500（16:10）</b>，jpg/png/webp，≤8MB。页面按 16:10 居中裁切显示，主体请放中间。</p></div>' +
               '</div></div>';
           }
           return '<div class="sm-item">' +
@@ -518,7 +520,7 @@
           '<div class="sm-field"><label>标签（用顿号或逗号分隔）</label><input class="sm-input" data-bind="meta.tags" value="' + smEsc((meta.tags || []).join('、')) + '"></div>' +
           '<div class="sm-field"><label>主视觉标题</label><input class="sm-input" data-bind="hero.title" value="' + smEsc(hero.title || '') + '"></div>' +
           '<div class="sm-field"><label>主视觉副标题</label><input class="sm-input" data-bind="hero.subtitle" value="' + smEsc(hero.subtitle || '') + '"></div>' +
-          '<div class="sm-field full"><label>主视觉图片（发布后同时作为首页卡片封面，可点「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div></div>' +
+          '<div class="sm-field full"><label>主视觉图片（发布后同时作为首页卡片封面，可点「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div><p class="sm-hint"><b>建议 1600×1200（4:3）</b>，jpg/png/webp，≤8MB。手机端会裁成 16:9，主体请放中间、四周留 10% 空白；文字在图片左侧，不会压在图上。发布后同时作为首页卡片封面（首页按 1.68:1 居中裁切）。</p></div>' +
         '</div>' +
       '</div>' +
       '<div class="sm-card">' +
