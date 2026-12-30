@@ -162,6 +162,24 @@
   .sm-prov-link-row{display:flex; gap:8px; align-items:center}
   .sm-prov-link-row .sm-input{flex:1; min-width:0}
   .sm-prov-link-row .sm-btn{flex:0 0 auto}
+  /* 日期选择控件（后台统一日历） */
+  .sm-cal{position:fixed; z-index:9998; width:264px; background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:10px; box-shadow:0 20px 50px -20px rgba(16,24,40,.45); font-size:12.5px; color:#14161A; user-select:none; font-family:inherit}
+  .sm-cal[hidden]{display:none}
+  .sm-cal-head{display:flex; align-items:center; gap:2px; margin-bottom:6px}
+  .sm-cal-title{flex:1; text-align:center; font-size:13px; font-weight:800; color:#14161A; white-space:nowrap}
+  .sm-cal-nav{width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:#475569; font-size:14px; cursor:pointer; font-family:inherit; display:inline-flex; align-items:center; justify-content:center}
+  .sm-cal-nav:hover{background:#F5F7FA; color:#14161A}
+  .sm-cal-week{display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:2px}
+  .sm-cal-week span{text-align:center; font-size:11px; color:#98A1AE; font-weight:700; height:22px; line-height:22px}
+  .sm-cal-grid{display:grid; grid-template-columns:repeat(7,1fr); gap:2px}
+  .sm-cal-day{height:30px; border:0; border-radius:8px; background:transparent; color:#334155; font-size:12.5px; cursor:pointer; font-family:inherit; font-variant-numeric:tabular-nums}
+  .sm-cal-day:hover{background:#F5F7FA}
+  .sm-cal-day.out{color:#C0C6CF}
+  .sm-cal-day.today{color:#C2410C; font-weight:800; box-shadow:inset 0 0 0 1px #FFD9BC}
+  .sm-cal-day.on{background:#FF6B00; color:#fff; font-weight:800; box-shadow:none}
+  .sm-cal-foot{display:flex; justify-content:space-between; margin-top:6px; padding-top:6px; border-top:1px solid #EEF1F5}
+  .sm-cal-today,.sm-cal-clear{border:0; background:transparent; color:#5B6472; font-size:12px; font-weight:700; cursor:pointer; padding:4px 8px; border-radius:7px; font-family:inherit}
+  .sm-cal-today:hover,.sm-cal-clear:hover{background:#F5F7FA; color:#14161A}
 </style>
 </head>
 <body>
@@ -1667,6 +1685,142 @@
   }
 
   
+
+  // ================= 日期选择控件（后台所有日期字段统一使用） =================
+  function smIsDateInput(el) {
+    if (!el || el.tagName !== 'INPUT') return false;
+    if (el.type && el.type !== 'text' && el.type !== 'search') return false;
+    const d = el.dataset || {};
+    const key = String(d.field || d.bind || d.hm || '');
+    if (/(^|\.)(date|deadline)$/.test(key)) return true;
+    if (/^(signupStart|signupEnd|contestStart|contestEnd)$/.test(key)) return true;
+    const ph = String(el.placeholder || '');
+    if (/YYYY-MM-DD|20\d\d-\d\d-\d\d/.test(ph)) return true;
+    return false;
+  }
+  (function initSmDatePicker() {
+    if (document.getElementById('smCal')) return;
+    const cal = document.createElement('div');
+    cal.id = 'smCal';
+    cal.className = 'sm-cal';
+    cal.hidden = true;
+    cal.innerHTML = '<div class="sm-cal-head">' +
+      '<button type="button" class="sm-cal-nav" data-cal="py" title="上一年" aria-label="上一年">«</button>' +
+      '<button type="button" class="sm-cal-nav" data-cal="pm" title="上一月" aria-label="上一月">‹</button>' +
+      '<div class="sm-cal-title" id="smCalYM"></div>' +
+      '<button type="button" class="sm-cal-nav" data-cal="nm" title="下一月" aria-label="下一月">›</button>' +
+      '<button type="button" class="sm-cal-nav" data-cal="ny" title="下一年" aria-label="下一年">»</button>' +
+      '</div>' +
+      '<div class="sm-cal-week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>' +
+      '<div class="sm-cal-grid" id="smCalGrid"></div>' +
+      '<div class="sm-cal-foot"><button type="button" class="sm-cal-today" data-cal="today">今天</button><button type="button" class="sm-cal-clear" data-cal="clear">清空</button></div>';
+    document.body.appendChild(cal);
+    let calInput = null, viewY = 0, viewM = 0;
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const fmtYMD = (y, m, d) => y + '-' + pad2(m + 1) + '-' + pad2(d);
+    const parseYMD = (v) => {
+      const m = String(v || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+      if (!m) return null;
+      const y = Number(m[1]), mo = Number(m[2]) - 1, d = Number(m[3]);
+      const dt = new Date(y, mo, d);
+      if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== d) return null;
+      return { y: y, m: mo, d: d };
+    };
+    const todayObj = () => { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth(), d: n.getDate() }; };
+    function place() {
+      if (!calInput || cal.hidden) return;
+      if (!calInput.isConnected) { close(); return; }
+      const r = calInput.getBoundingClientRect();
+      const cw = cal.offsetWidth || 264, ch = cal.offsetHeight || 300;
+      const vw = window.innerWidth, vh = window.innerHeight;
+      let left = r.left;
+      if (left + cw > vw - 8) left = Math.max(8, vw - cw - 8);
+      if (left < 8) left = 8;
+      let top = r.bottom + 6;
+      if (top + ch > vh - 8) top = r.top - ch - 6;
+      if (top < 8) top = Math.max(8, Math.min(vh - ch - 8, 8));
+      cal.style.left = Math.round(left) + 'px';
+      cal.style.top = Math.round(top) + 'px';
+    }
+    function render() {
+      const ym = document.getElementById('smCalYM');
+      if (ym) ym.textContent = viewY + ' 年 ' + (viewM + 1) + ' 月';
+      const grid = document.getElementById('smCalGrid');
+      if (!grid) return;
+      const cur = calInput ? parseYMD(calInput.value) : null;
+      const td = todayObj();
+      const first = new Date(viewY, viewM, 1);
+      const startOffset = (first.getDay() + 6) % 7;
+      const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+      const prevDays = new Date(viewY, viewM, 0).getDate();
+      let html = '';
+      for (let i = 0; i < 42; i++) {
+        const idx = i - startOffset + 1;
+        let y = viewY, m = viewM, d = idx, out = false;
+        if (idx < 1) { out = true; m = viewM - 1; d = prevDays + idx; if (m < 0) { m = 11; y -= 1; } }
+        else if (idx > daysInMonth) { out = true; m = viewM + 1; d = idx - daysInMonth; if (m > 11) { m = 0; y += 1; } }
+        const on = cur && cur.y === y && cur.m === m && cur.d === d;
+        const isToday = td.y === y && td.m === m && td.d === d;
+        html += '<button type="button" class="sm-cal-day' + (out ? ' out' : '') + (isToday ? ' today' : '') + (on ? ' on' : '') + '" data-cal="day" data-y="' + y + '" data-m="' + m + '" data-d="' + d + '">' + d + '</button>';
+      }
+      grid.innerHTML = html;
+    }
+    function open(input) {
+      calInput = input;
+      const cur = parseYMD(input.value);
+      if (cur) { viewY = cur.y; viewM = cur.m; }
+      else { const t = todayObj(); viewY = t.y; viewM = t.m; }
+      cal.hidden = false;
+      render();
+      place();
+    }
+    function close() { cal.hidden = true; calInput = null; }
+    function setVal(v) {
+      const inp = calInput;
+      if (!inp) return;
+      inp.value = v;
+      inp.dispatchEvent(new Event('input', { bubbles: true }));
+      inp.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    document.addEventListener('focusin', (e) => {
+      const t = e.target;
+      if (t && smIsDateInput(t) && t.closest && t.closest('#siteManager')) {
+        if (calInput !== t || cal.hidden) open(t);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      const t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('#smCal')) return;
+      if (t.closest('#siteManager') && smIsDateInput(t)) {
+        if (calInput !== t || cal.hidden) open(t);
+        return;
+      }
+      if (!cal.hidden) close();
+    });
+    cal.addEventListener('click', (e) => {
+      const b = e.target.closest ? e.target.closest('[data-cal]') : null;
+      if (!b) return;
+      const act = b.dataset.cal;
+      if (act === 'py') { viewY -= 1; render(); place(); return; }
+      if (act === 'ny') { viewY += 1; render(); place(); return; }
+      if (act === 'pm') { viewM -= 1; if (viewM < 0) { viewM = 11; viewY -= 1; } render(); place(); return; }
+      if (act === 'nm') { viewM += 1; if (viewM > 11) { viewM = 0; viewY += 1; } render(); place(); return; }
+      if (act === 'today') { const t = todayObj(); setVal(fmtYMD(t.y, t.m, t.d)); close(); return; }
+      if (act === 'clear') { setVal(''); close(); return; }
+      if (act === 'day') {
+        const y = Number(b.dataset.y), m = Number(b.dataset.m), d = Number(b.dataset.d);
+        setVal(fmtYMD(y, m, d));
+        close();
+        return;
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !cal.hidden) { e.preventDefault(); close(); }
+    });
+    document.addEventListener('scroll', () => { if (!cal.hidden) place(); }, true);
+    window.addEventListener('resize', () => { if (!cal.hidden) place(); });
+  })();
 
   openManager();
 })();
