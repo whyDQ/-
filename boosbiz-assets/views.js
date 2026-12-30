@@ -114,7 +114,7 @@ function eventBody(i){
   <div class="doc-source">${esc(i.date?'更新于 '+fmt(i.date):'')}　${ext(i.source,'原始赛事页面')}</div>`;
 }
 function guideBody(i){
- const para=s=>s.startsWith('## ')?`<h2>${esc(s.slice(3))}</h2>`:s.startsWith('> ')?`<blockquote>${esc(s.slice(2))}</blockquote>`:`<p>${esc(s).replaceAll('\n','<br>')}</p>`;
+ const para=s=>{const m=s.match(/^##\s+([\s\S]+)/)||s.match(/^\/(?!\/)\s*([\s\S]+)/);return m&&m[1].trim()?`<h2>${esc(m[1].trim())}</h2>`:s.startsWith('> ')?`<blockquote>${esc(s.slice(2))}</blockquote>`:`<p>${esc(s).replaceAll('\n','<br>')}</p>`};
  return `<div class="byline">帛盛商赛 <i></i> 约 ${lengthOf(i)} 分钟 <i></i> ${fmt(i.date)}</div>
  <p class="standfirst">${esc(i.summary)}</p>
  <div class="article-photo">${picture(i,true)}</div>
