@@ -1371,9 +1371,10 @@ class Handler(BaseHTTPRequestHandler):
                             if not isinstance(pv_item, dict):
                                 continue
                             pv_name = str(pv_item.get('province') or '').strip()[:20]
-                            if not pv_name:
+                            reg_name = str(pv_item.get('region') or '').strip()[:20]
+                            if not pv_name and not reg_name:
                                 continue
-                            prov_out.append({'province': pv_name, 'name': str(pv_item.get('name') or '').strip()[:60]})
+                            prov_out.append({'province': pv_name, 'region': reg_name, 'name': str(pv_item.get('name') or '').strip()[:60]})
                     site['provincial'] = prov_out[:40]
                     site['subdomain'] = slug + '.boosbiz.com'
             site['status'] = 'published'

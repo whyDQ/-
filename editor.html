@@ -673,6 +673,8 @@
     d.notices.forEach((n) => { if (!n.id) n.id = 'n-' + Math.random().toString(36).slice(2, 8); });
     d.provincial.forEach((pv) => {
       if (!pv.id) pv.id = 'p-' + Math.random().toString(36).slice(2, 8);
+      if (typeof pv.region !== 'string') pv.region = '';
+      if (!pv.region && pv.province && PROVINCE_REGION[pv.province]) pv.region = PROVINCE_REGION[pv.province];
       if (!pv.promoteSchool || typeof pv.promoteSchool !== 'object') pv.promoteSchool = { type: 'ratio', ratio: '', quota: '' };
       if (!pv.promoteNational || typeof pv.promoteNational !== 'object') pv.promoteNational = { type: 'ratio', ratio: '', quota: '' };
       if (!Array.isArray(pv.provStages)) pv.provStages = [];
@@ -777,6 +779,15 @@
   }
 
   const PROVINCES = ['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','上海','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆','香港','澳门','台湾'];
+  const REGION_MAP = {
+    '华东': ['上海','江苏','浙江','安徽','福建','江西','山东'],
+    '华北': ['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江'],
+    '华南': ['广东','广西','海南'],
+    '华西': ['重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆'],
+    '华中': ['河南','湖北','湖南'],
+    '港珠澳': ['香港','澳门','台湾']
+  };
+  const PROVINCE_REGION = (function () { const m = {}; Object.keys(REGION_MAP).forEach(function (r) { REGION_MAP[r].forEach(function (p) { m[p] = r; }); }); return m; })();
   function smProvPromoteHTML(obj, label, attrs) {
     const o = obj && typeof obj === 'object' ? obj : {};
     const ty = String(o.type || 'ratio');
@@ -856,13 +867,17 @@
     },
     provincial: {
       title: '省赛通知（按省份配置，可留空）', add: '添加省份通知',
-      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), province: '', name: '', url: '', signupStart: '', signupEnd: '', promoteSchool: { type: 'ratio', ratio: '', quota: '' }, promoteNational: { type: 'ratio', ratio: '', quota: '' }, provStages: [], nationalStages: [], venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
+      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), region: '', province: '', name: '', url: '', signupStart: '', signupEnd: '', promoteSchool: { type: 'ratio', ratio: '', quota: '' }, promoteNational: { type: 'ratio', ratio: '', quota: '' }, provStages: [], nationalStages: [], venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
       item: (it, j) => {
         const f = (label, key, ph) => '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="' + key + '" value="' + smEsc(it[key] == null ? '' : it[key]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>';
-        return '<div class="sm-item"><div class="sm-item-head"><span>省份 ' + (j + 1) + (it.province ? ' · ' + smEsc(it.province) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div>' +
+        const reg = String(it.region || '');
+        const provList = REGION_MAP[reg] || PROVINCES;
+        const regionSel = '<div class="sm-field"><label>区域（一级，如 华东）</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="region"><option value="">请选择区域</option>' + Object.keys(REGION_MAP).map((r) => '<option value="' + r + '"' + (reg === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>';
+        const provinceSel = '<div class="sm-field"><label>省份（二级，可不选；只选区域也可以）</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province"><option value="">不选省份（仅区域）</option>' + provList.map((p) => '<option value="' + p + '"' + (it.province === p ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div>';
+        return '<div class="sm-item"><div class="sm-item-head"><span>省赛通知 ' + (j + 1) + ((it.region || it.province) ? ' · ' + smEsc((it.region || '') + (it.region && it.province ? ' / ' : '') + (it.province || '')) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div>' +
           '<div class="sm-form-grid">' +
-            '<div class="sm-field"><label>省份（如 广东 / 北京 / 江苏）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province" list="smProvinceList" value="' + smEsc(it.province || '') + '" placeholder="如 广东"></div>' +
-            '<div class="sm-field"><label>通知名称（自定义，如 2027 年广东省赛通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
+            regionSel + provinceSel +
+            '<div class="sm-field full"><label>通知名称（自定义，如 2027 年广东省赛通知 / 华东赛区通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
             '<div class="sm-field full"><label>省级通知链接（点击右侧「打开」可在新页面查看原文）</label><div class="sm-prov-link-row"><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="url" value="' + smEsc(it.url || '') + '" placeholder="https://..."><button type="button" class="sm-btn" data-action="prov-open" data-idx="' + j + '">打开链接</button></div><p class="sm-hint">保存后显示在子站省赛通知卡片，访客点击会在新页面打开对应通知。</p></div>' +
             '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛报名时间（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
               f('报名开始时间', 'signupStart', '如 2027-03-01') +
@@ -1407,6 +1422,22 @@
         }
         return;
       }
+      if (t.dataset && t.dataset.list === 'provincial' && t.dataset.field === 'region') {
+        const it = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        if (!it) return;
+        it.region = t.value;
+        const allowed = REGION_MAP[t.value] || [];
+        if (it.province && allowed.length && allowed.indexOf(it.province) < 0) it.province = '';
+        const item = t.closest ? t.closest('.sm-item') : null;
+        const sel = item ? item.querySelector('select[data-field="province"]') : null;
+        if (sel) {
+          const list = allowed.length ? allowed : PROVINCES;
+          sel.innerHTML = '<option value="">不选省份（仅区域）</option>' + list.map((p) => '<option value="' + p + '"' + (it.province === p ? ' selected' : '') + '>' + p + '</option>').join('');
+          sel.value = it.province || '';
+        }
+        updateGeStatus();
+        return;
+      }
       if (t.dataset && t.dataset.provPromote !== undefined) {
         const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
         if (!pv) return;
@@ -1754,7 +1785,7 @@
           geState.data[listName].push(def.blank());
         } else {
           const lit = geState.data[listName][i] || {};
-          const lname = lit.title || lit.name || ((listName === 'provincial' && lit.province) ? (lit.province + '省赛通知') : (def.title + ' ' + (i + 1)));
+          const lname = lit.title || lit.name || ((listName === 'provincial' && (lit.province || lit.region)) ? ((lit.province || lit.region) + '省赛通知') : (def.title + ' ' + (i + 1)));
           const ok = await smConfirm('确定删除"' + lname + '"吗？');
           if (!ok) return;
           geState.data[listName].splice(i, 1);

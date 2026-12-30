@@ -96,7 +96,7 @@ function articleMarkup(i,draft=false){
 function eventBody(i){
  const prov=Array.isArray(i.provincial)?i.provincial:[];
  const provBase=new URL('/s/'+encodeURIComponent(i.id)+'/',safeURL(cfg.portalBase)||location.origin).href;
- const provHtml=prov.length?`<div class="prov-box"><h2>省赛通知</h2><p class="prov-tip">选择你所在的省份，查看该省省赛通知：</p><div class="prov-list">${prov.map(p=>`<a class="prov-btn" href="${esc(provBase+'#prov-'+encodeURIComponent(p.province))}">${esc(p.name||(p.province+'省赛通知'))}</a>`).join('')}</div></div>`:'';
+ const provHtml=prov.length?`<div class="prov-box"><h2>省赛通知</h2><p class="prov-tip">选择你所在的赛区或省份，查看对应省赛通知：</p><div class="prov-list">${prov.map(p=>{const key=p.province||p.region||'';const fallback=(p.region&&p.province)?(p.region+' · '+p.province+'省赛通知'):(p.province?p.province+'省赛通知':((p.region||'')+'赛区通知'));return `<a class="prov-btn" href="${esc(provBase+'#prov-'+encodeURIComponent(key))}">${esc(p.name||fallback)}</a>`;}).join('')}</div></div>`:'';
  const facts=[['截止时间',fmt(i.deadline)],['组队人数',i.teamSize],['参赛形式',i.mode],['参赛费用',i.fee===0?'免费':Number(i.fee)>0?'¥ '+num(i.fee):'见原文']];
  const rows=String(i.body||'').trim().split(/\n+/).map(s=>s.split(/[|｜]/).map(t=>t.trim())).filter(([title])=>title);
  const start=rows.filter(([,date])=>date==='即日起');
