@@ -180,6 +180,19 @@
   .sm-cal-foot{display:flex; justify-content:space-between; margin-top:6px; padding-top:6px; border-top:1px solid #EEF1F5}
   .sm-cal-today,.sm-cal-clear{border:0; background:transparent; color:#5B6472; font-size:12px; font-weight:700; cursor:pointer; padding:4px 8px; border-radius:7px; font-family:inherit}
   .sm-cal-today:hover,.sm-cal-clear:hover{background:#F5F7FA; color:#14161A}
+  /* 省赛通知：晋级路径 / 阶段 / 奖项编辑 */
+  .sm-prov-promote{border:1px solid #E6E9EF; border-radius:10px; padding:10px 12px; background:#fff; margin-top:8px}
+  .sm-prov-promote-title{font-size:12px; font-weight:800; color:#334155; margin-bottom:8px}
+  .sm-prov-stage{border:1px solid #E6E9EF; border-radius:10px; padding:10px 12px; background:#fff; margin-top:10px}
+  .sm-prov-stage-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:12.5px; font-weight:800; color:#334155}
+  .sm-prov-stage-head .sm-btn{height:26px; padding:0 8px; font-size:11px}
+  .sm-prov-awards{border-top:1px dashed #E6E9EF; margin-top:10px; padding-top:10px}
+  .sm-prov-awards-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:12px; font-weight:700; color:#475569}
+  .sm-prov-awards-head .sm-btn{height:28px; padding:0 10px; font-size:11.5px}
+  .sm-prov-award-row{display:flex; gap:8px; align-items:center; margin-top:6px}
+  .sm-prov-award-row .sm-input{flex:1; min-width:0}
+  .sm-prov-award-ratio{flex:0 0 96px !important}
+  .sm-prov-empty{font-size:11.5px; color:#94A3B8; padding:6px 0}
 </style>
 </head>
 <body>
@@ -658,7 +671,19 @@
     if (typeof d.meta.categories === 'string') d.meta.categories = d.meta.categories.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
     if (!Array.isArray(d.meta.categories)) d.meta.categories = [];
     d.notices.forEach((n) => { if (!n.id) n.id = 'n-' + Math.random().toString(36).slice(2, 8); });
-    d.provincial.forEach((pv) => { if (!pv.id) pv.id = 'p-' + Math.random().toString(36).slice(2, 8); });
+    d.provincial.forEach((pv) => {
+      if (!pv.id) pv.id = 'p-' + Math.random().toString(36).slice(2, 8);
+      if (!pv.promoteSchool || typeof pv.promoteSchool !== 'object') pv.promoteSchool = { type: 'ratio', ratio: '', quota: '' };
+      if (!pv.promoteNational || typeof pv.promoteNational !== 'object') pv.promoteNational = { type: 'ratio', ratio: '', quota: '' };
+      if (!Array.isArray(pv.provStages)) pv.provStages = [];
+      if (!Array.isArray(pv.nationalStages)) pv.nationalStages = [];
+      pv.provStages.concat(pv.nationalStages).forEach((st) => {
+        if (!st || typeof st !== 'object') return;
+        if (!st.id) st.id = 's-' + Math.random().toString(36).slice(2, 8);
+        if (!Array.isArray(st.awards)) st.awards = [];
+        if (!st.promote || typeof st.promote !== 'object') st.promote = { type: 'ratio', ratio: '', quota: '' };
+      });
+    });
     d.sections.forEach((sec) => {
       if (!sec.id) sec.id = 'sec-' + Math.random().toString(36).slice(2, 8);
       if (sec.type === 'cards' && Array.isArray(sec.items)) {
@@ -752,6 +777,50 @@
   }
 
   const PROVINCES = ['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','上海','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆','香港','澳门','台湾'];
+  function smProvPromoteHTML(obj, label, attrs) {
+    const o = obj && typeof obj === 'object' ? obj : {};
+    const ty = String(o.type || 'ratio');
+    const a = (pf) => 'data-' + attrs + ' data-pf="' + pf + '"';
+    return '<div class="sm-prov-promote"><div class="sm-prov-promote-title">' + label + '</div><div class="sm-form-grid">' +
+      '<div class="sm-field"><label>方式</label><select class="sm-input" ' + a('type') + '><option value="ratio"' + (ty !== 'quota' ? ' selected' : '') + '>按比例（%）</option><option value="quota"' + (ty === 'quota' ? ' selected' : '') + '>按固定名额（个）</option></select></div>' +
+      '<div class="sm-field"><label>比例（%）</label><input class="sm-input" ' + a('ratio') + ' value="' + smEsc(o.ratio == null ? '' : o.ratio) + '" placeholder="如 10"></div>' +
+      '<div class="sm-field"><label>名额（个）</label><input class="sm-input" ' + a('quota') + ' value="' + smEsc(o.quota == null ? '' : o.quota) + '" placeholder="如 20"></div>' +
+      '</div></div>';
+  }
+  function smProvAwardsHTML(it, idx, kind, si, st) {
+    const aw = Array.isArray(st.awards) ? st.awards : [];
+    let h = '<div class="sm-prov-awards"><div class="sm-prov-awards-head"><span>本阶段奖项设置（名称与比例可自由增删）</span><button type="button" class="sm-btn" data-action="prov-award-add" data-idx="' + idx + '" data-kind="' + kind + '" data-si="' + si + '">＋ 添加奖项</button></div>';
+    if (!aw.length) h += '<div class="sm-prov-empty">暂无奖项，点「添加奖项」新增，可自定义奖项名称与获奖比例</div>';
+    aw.forEach((a, ai) => {
+      h += '<div class="sm-prov-award-row">' +
+        '<input class="sm-input" data-prov-award="' + kind + '" data-idx="' + idx + '" data-si="' + si + '" data-ai="' + ai + '" data-af="name" value="' + smEsc(a.name || '') + '" placeholder="奖项名称，如 一等奖 / 金奖 / 特等奖">' +
+        '<input class="sm-input sm-prov-award-ratio" data-prov-award="' + kind + '" data-idx="' + idx + '" data-si="' + si + '" data-ai="' + ai + '" data-af="ratio" value="' + smEsc(a.ratio == null ? '' : a.ratio) + '" placeholder="比例 %">' +
+        '<button type="button" class="sm-btn danger" data-action="prov-award-del" data-idx="' + idx + '" data-kind="' + kind + '" data-si="' + si + '" data-ai="' + ai + '">删除</button>' +
+        '</div>';
+    });
+    return h + '</div>';
+  }
+  function smProvStagesHTML(it, idx, kind, label) {
+    const key = kind + 'Stages';
+    const arr = Array.isArray(it[key]) ? it[key] : [];
+    let h = '<div class="sm-prov-block"><h4>' + label + '（可添加多个阶段，每个阶段单独设置奖项与晋级规则）</h4>';
+    if (!arr.length) h += '<div class="sm-prov-empty">暂无阶段，点下方「添加阶段」新增</div>';
+    arr.forEach((st, si) => {
+      h += '<div class="sm-prov-stage"><div class="sm-prov-stage-head"><span>阶段 ' + (si + 1) + (st.name ? ' · ' + smEsc(st.name) : '') + '</span><button type="button" class="sm-btn danger" data-action="prov-stage-del" data-idx="' + idx + '" data-kind="' + kind + '" data-si="' + si + '">删除阶段</button></div>' +
+        '<div class="sm-form-grid">' +
+          '<div class="sm-field"><label>阶段名称</label><input class="sm-input" data-prov-stage="' + kind + '" data-idx="' + idx + '" data-si="' + si + '" data-field="name" value="' + smEsc(st.name || '') + '" placeholder="如 初赛 / 复赛 / 决赛"></div>' +
+          '<div class="sm-field"><label>开始时间</label><input class="sm-input" data-prov-stage="' + kind + '" data-idx="' + idx + '" data-si="' + si + '" data-field="start" value="' + smEsc(st.start || '') + '" placeholder="如 2027-04-10"></div>' +
+          '<div class="sm-field"><label>结束时间</label><input class="sm-input" data-prov-stage="' + kind + '" data-idx="' + idx + '" data-si="' + si + '" data-field="end" value="' + smEsc(st.end || '') + '" placeholder="如 2027-04-12"></div>' +
+          '<div class="sm-field"><label>地点（可选）</label><input class="sm-input" data-prov-stage="' + kind + '" data-idx="' + idx + '" data-si="' + si + '" data-field="venue" value="' + smEsc(st.venue || '') + '" placeholder="如 承办院校 / 线上"></div>' +
+        '</div>' +
+        smProvAwardsHTML(it, idx, kind, si, st) +
+        smProvPromoteHTML(st.promote, '本阶段晋级规则（可选）', 'prov-stage-promote="' + kind + '" data-idx="' + idx + '" data-si="' + si + '"') +
+        '</div>';
+    });
+    h += '<div class="sm-add-row"><button type="button" class="sm-btn" data-action="prov-stage-add" data-idx="' + idx + '" data-kind="' + kind + '">＋ 添加阶段</button></div></div>';
+    return h;
+  }
+
   const LIST_DEFS = {
     schedule: {
       title: '赛程安排', add: '添加阶段',
@@ -787,31 +856,24 @@
     },
     provincial: {
       title: '省赛通知（按省份配置，可留空）', add: '添加省份通知',
-      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), province: '', name: '', url: '', signupStart: '', signupEnd: '', contestStart: '', contestEnd: '', promoteType: 'ratio', promoteRatio: '', promoteQuota: '', awardFirst: '', awardSecond: '', awardThird: '', venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
+      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), province: '', name: '', url: '', signupStart: '', signupEnd: '', promoteSchool: { type: 'ratio', ratio: '', quota: '' }, promoteNational: { type: 'ratio', ratio: '', quota: '' }, provStages: [], nationalStages: [], venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
       item: (it, j) => {
-        const f = (label, key, ph, extra) => '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="' + key + '" value="' + smEsc(it[key] == null ? '' : it[key]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (extra || '') + '></div>';
-        const pType = String(it.promoteType || 'ratio');
+        const f = (label, key, ph) => '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="' + key + '" value="' + smEsc(it[key] == null ? '' : it[key]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>';
         return '<div class="sm-item"><div class="sm-item-head"><span>省份 ' + (j + 1) + (it.province ? ' · ' + smEsc(it.province) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div>' +
           '<div class="sm-form-grid">' +
             '<div class="sm-field"><label>省份（如 广东 / 北京 / 江苏）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province" list="smProvinceList" value="' + smEsc(it.province || '') + '" placeholder="如 广东"></div>' +
             '<div class="sm-field"><label>通知名称（自定义，如 2027 年广东省赛通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
             '<div class="sm-field full"><label>省级通知链接（点击右侧「打开」可在新页面查看原文）</label><div class="sm-prov-link-row"><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="url" value="' + smEsc(it.url || '') + '" placeholder="https://..."><button type="button" class="sm-btn" data-action="prov-open" data-idx="' + j + '">打开链接</button></div><p class="sm-hint">保存后显示在子站省赛通知卡片，访客点击会在新页面打开对应通知。</p></div>' +
-            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛时间（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛报名时间（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
               f('报名开始时间', 'signupStart', '如 2027-03-01') +
               f('报名截止时间', 'signupEnd', '如 2027-03-20') +
-              f('比赛开始时间', 'contestStart', '如 2027-04-10') +
-              f('比赛结束时间', 'contestEnd', '如 2027-04-12') +
             '</div></div></div>' +
-            '<div class="sm-field full"><div class="sm-prov-block"><h4>晋级设置</h4><div class="sm-form-grid">' +
-              '<div class="sm-field"><label>晋级方式</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="promoteType"><option value="ratio"' + (pType !== 'quota' ? ' selected' : '') + '>按比例（%）</option><option value="quota"' + (pType === 'quota' ? ' selected' : '') + '>按固定名额（个）</option></select></div>' +
-              f('晋级比例（%）', 'promoteRatio', '如 10') +
-              f('晋级名额（个）', 'promoteQuota', '如 20') +
-            '</div><p class="sm-hint">按所选方式生效：选「按比例」取晋级比例，选「按固定名额」取晋级名额。</p></div></div>' +
-            '<div class="sm-field full"><div class="sm-prov-block"><h4>奖项比例设置（%）</h4><div class="sm-form-grid">' +
-              f('一等奖比例（%）', 'awardFirst', '如 10') +
-              f('二等奖比例（%）', 'awardSecond', '如 20') +
-              f('三等奖比例（%）', 'awardThird', '如 30') +
-            '</div></div></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>晋级路径（校赛晋省赛 / 省赛晋国赛，分别独立配置）</h4>' +
+              smProvPromoteHTML(it.promoteSchool, '校赛晋省赛', 'prov-promote="school" data-idx="' + j + '"') +
+              smProvPromoteHTML(it.promoteNational, '省赛晋国赛', 'prov-promote="national" data-idx="' + j + '"') +
+            '</div></div>' +
+            '<div class="sm-field full">' + smProvStagesHTML(it, j, 'prov', '省赛阶段') + '</div>' +
+            '<div class="sm-field full">' + smProvStagesHTML(it, j, 'national', '国赛阶段') + '</div>' +
             '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛地点（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
               '<div class="sm-field full"><label>举办地址</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="venue" value="' + smEsc(it.venue || '') + '" placeholder="如 广州市天河区 XX 路 XX 号"></div>' +
               '<div class="sm-field full"><label>承办院校 / 单位</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="host" value="' + smEsc(it.host || '') + '" placeholder="如 华南理工大学"></div>' +
@@ -1262,6 +1324,33 @@
         if (t.dataset.bind === 'theme.radius') { v = parseInt(v, 10); if (isNaN(v)) v = 0; }
         setPath(geState.data, t.dataset.bind, v);
         updateGeStatus();
+      } else if (t.dataset.provPromote !== undefined) {
+        const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        if (!pv) return;
+        const key = t.dataset.provPromote === 'school' ? 'promoteSchool' : 'promoteNational';
+        if (!pv[key] || typeof pv[key] !== 'object') pv[key] = { type: 'ratio', ratio: '', quota: '' };
+        pv[key][t.dataset.pf] = t.value;
+        updateGeStatus();
+      } else if (t.dataset.provStage !== undefined) {
+        const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        const st = pv && Array.isArray(pv[t.dataset.provStage + 'Stages']) ? pv[t.dataset.provStage + 'Stages'][Number(t.dataset.si)] : null;
+        if (!st) return;
+        st[t.dataset.field] = t.value;
+        updateGeStatus();
+      } else if (t.dataset.provStagePromote !== undefined) {
+        const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        const st = pv && Array.isArray(pv[t.dataset.provStagePromote + 'Stages']) ? pv[t.dataset.provStagePromote + 'Stages'][Number(t.dataset.si)] : null;
+        if (!st) return;
+        if (!st.promote || typeof st.promote !== 'object') st.promote = { type: 'ratio', ratio: '', quota: '' };
+        st.promote[t.dataset.pf] = t.value;
+        updateGeStatus();
+      } else if (t.dataset.provAward !== undefined) {
+        const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        const st = pv && Array.isArray(pv[t.dataset.provAward + 'Stages']) ? pv[t.dataset.provAward + 'Stages'][Number(t.dataset.si)] : null;
+        const aw = st && Array.isArray(st.awards) ? st.awards[Number(t.dataset.ai)] : null;
+        if (!aw) return;
+        aw[t.dataset.af] = t.value;
+        updateGeStatus();
       } else if (t.dataset.list !== undefined && t.dataset.idx !== undefined) {
         const list = geState.data[t.dataset.list];
         const it = Array.isArray(list) ? list[Number(t.dataset.idx)] : null;
@@ -1316,6 +1405,24 @@
         } catch (err) {
           toast('上传失败：' + (err.message || err), 'err');
         }
+        return;
+      }
+      if (t.dataset && t.dataset.provPromote !== undefined) {
+        const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        if (!pv) return;
+        const key = t.dataset.provPromote === 'school' ? 'promoteSchool' : 'promoteNational';
+        if (!pv[key] || typeof pv[key] !== 'object') pv[key] = { type: 'ratio', ratio: '', quota: '' };
+        pv[key][t.dataset.pf] = t.value;
+        updateGeStatus();
+        return;
+      }
+      if (t.dataset && t.dataset.provStagePromote !== undefined) {
+        const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
+        const st = pv && Array.isArray(pv[t.dataset.provStagePromote + 'Stages']) ? pv[t.dataset.provStagePromote + 'Stages'][Number(t.dataset.si)] : null;
+        if (!st) return;
+        if (!st.promote || typeof st.promote !== 'object') st.promote = { type: 'ratio', ratio: '', quota: '' };
+        st.promote[t.dataset.pf] = t.value;
+        updateGeStatus();
         return;
       }
       if (t.dataset && t.dataset.list !== undefined && t.dataset.idx !== undefined) {
@@ -1586,6 +1693,42 @@
           }
         });
         picker.click();
+        return;
+      }
+      if (act === 'prov-stage-add' || act === 'prov-stage-del' || act === 'prov-award-add' || act === 'prov-award-del') {
+        const pi = Number(btn.dataset.idx);
+        const pv = geState && Array.isArray(geState.data.provincial) ? geState.data.provincial[pi] : null;
+        if (!pv) return;
+        const kind = btn.dataset.kind === 'national' ? 'national' : 'prov';
+        const key = kind + 'Stages';
+        if (!Array.isArray(pv[key])) pv[key] = [];
+        if (act === 'prov-stage-add') {
+          pv[key].push({ id: 's-' + Math.random().toString(36).slice(2, 8), name: '', start: '', end: '', venue: '', awards: [], promote: { type: 'ratio', ratio: '', quota: '' } });
+        } else if (act === 'prov-stage-del') {
+          const si = Number(btn.dataset.si);
+          const st = pv[key][si];
+          if (!st) return;
+          const ok = await smConfirm('确定删除"' + (st.name || ('阶段 ' + (si + 1))) + '"吗？');
+          if (!ok) return;
+          pv[key].splice(si, 1);
+        } else {
+          const si = Number(btn.dataset.si);
+          const st = pv[key][si];
+          if (!st) return;
+          if (!Array.isArray(st.awards)) st.awards = [];
+          if (act === 'prov-award-add') {
+            st.awards.push({ name: '', ratio: '' });
+          } else {
+            const ai = Number(btn.dataset.ai);
+            const aw = st.awards[ai];
+            if (!aw) return;
+            const ok = await smConfirm('确定删除"' + (aw.name || ('奖项 ' + (ai + 1))) + '"吗？');
+            if (!ok) return;
+            st.awards.splice(ai, 1);
+          }
+        }
+        renderListInto('provincial');
+        updateGeStatus();
         return;
       }
       if (act === 'prov-open') {

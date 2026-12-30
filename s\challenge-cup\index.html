@@ -53,11 +53,23 @@ body{background:#f7f8fa;isolation:isolate}
 /* 省赛通知：时间/晋级/奖项/地点/链接 */
 .ss-prov-info{display:grid;gap:6px;margin:10px 0 12px;padding:12px 14px;border-radius:12px;background:#fafafa;border:1px solid var(--ss-line)}
 .ss-prov-row{display:flex;gap:10px;font-size:13.5px;line-height:1.7}
-.ss-prov-k{flex:0 0 64px;color:var(--ss-muted);font-weight:600}
+.ss-prov-k{flex:0 0 78px;color:var(--ss-muted);font-weight:600;white-space:nowrap}
 .ss-prov-v{color:var(--ss-ink);min-width:0;overflow-wrap:anywhere}
 .ss-prov-link{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--ss-primary);color:var(--ss-primary);font-size:13px;font-weight:600;margin-top:6px;transition:background-color .2s,color .2s,border-color .2s,transform .35s var(--ss-ease)}
 .ss-prov-link:hover{background:var(--ss-primary);color:#fff}
 .ss-prov-link:active{transform:scale(.96)}
+
+/* 省赛阶段、奖项、晋级 */
+.ss-prov-stages{margin:10px 0 12px}
+.ss-prov-stages-title{font-size:13px;font-weight:700;color:var(--ss-muted);margin-bottom:6px}
+.ss-prov-stage{border:1px solid var(--ss-line);border-radius:12px;padding:10px 12px;background:#fff;margin-top:6px}
+.ss-prov-stage-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.ss-prov-stage-head b{font-size:13.5px;font-weight:700;color:var(--ss-ink)}
+.ss-prov-stage-time{margin-left:auto;font-size:12px;color:var(--ss-muted)}
+.ss-prov-stage-venue{font-size:12.5px;color:var(--ss-ink-2);margin-bottom:4px}
+.ss-prov-stage-awards{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.ss-prov-award-chip{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--ss-primary) 10%,#fff);color:var(--ss-primary);font-size:12px;font-weight:600}
+.ss-prov-stage-promote{font-size:12.5px;color:var(--ss-ink-2)}
 </style>
   <link rel="stylesheet" href="/s/challenge-cup/theme.css?v=1">
 </head>
