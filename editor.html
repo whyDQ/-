@@ -1128,6 +1128,13 @@
         const secs = d.querySelectorAll('.ss-section');
         const idx = (typeof window.__editSec === 'number' && window.__editSec >= 0) ? window.__editSec : 0;
         el = secs[idx] || secs[0] || null;
+      } else if (toc === 'sec-provincial') {
+        const box = d.querySelector('#provincial');
+        if (box) {
+          const cards = box.querySelectorAll('.ss-prov');
+          const pi = (typeof window.__editProv === 'number' && window.__editProv >= 0) ? window.__editProv : -1;
+          el = (pi >= 0 && cards[pi]) ? cards[pi] : box;
+        }
       } else if (toc === 'sec-footer') {
         el = d.querySelector('.ss-footer');
       } else if (map[toc]) {
@@ -1239,6 +1246,7 @@
       const t = e.target;
       if (!t || !t.dataset) return;
       if (t.dataset.sec !== undefined) window.__editSec = Number(t.dataset.sec);
+      if (t.dataset.list === 'provincial' && t.dataset.idx !== undefined) window.__editProv = Number(t.dataset.idx);
       if (t.dataset.bind) {
         if (t.dataset.bind === 'meta.tags') {
           geState.data.meta.tags = String(t.value || '').split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
@@ -1313,6 +1321,7 @@
       if (t.dataset && t.dataset.list !== undefined && t.dataset.idx !== undefined) {
         const list = geState.data[t.dataset.list];
         const it = Array.isArray(list) ? list[Number(t.dataset.idx)] : null;
+        if (t.dataset.list === 'provincial') window.__editProv = Number(t.dataset.idx);
         if (it) { it[t.dataset.field] = t.type === 'checkbox' ? t.checked : t.value; updateGeStatus(); }
         return;
       }
