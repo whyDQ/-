@@ -671,7 +671,7 @@
     if (!Array.isArray(d.meta.tags)) d.meta.tags = [];
     if (typeof d.meta.categories === 'string') d.meta.categories = d.meta.categories.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
     if (!Array.isArray(d.meta.categories)) d.meta.categories = [];
-    d.notices.forEach((n) => { if (!n.id) n.id = 'n-' + Math.random().toString(36).slice(2, 8); });
+    d.notices.forEach((n) => { if (!n.id) n.id = 'n-' + Math.random().toString(36).slice(2, 8); if (!Array.isArray(n.awards)) n.awards = []; });
     d.provincial.forEach((pv) => {
       if (!pv.id) pv.id = 'p-' + Math.random().toString(36).slice(2, 8);
       if (typeof pv.region !== 'string') pv.region = '';
@@ -812,6 +812,19 @@
     });
     return h + '</div>';
   }
+  function smNoticeAwardsHTML(it, j) {
+    const aw = Array.isArray(it.awards) ? it.awards : [];
+    let h = '<div class="sm-field full"><div class="sm-prov-block"><h4>全国赛奖项设置（自由填写，名称与比例可自由增删）</h4><div class="sm-prov-awards" style="border-top:0; margin-top:0; padding-top:0"><div class="sm-prov-awards-head"><span>奖项列表</span><button type="button" class="sm-btn" data-action="notice-award-add" data-idx="' + j + '">＋ 添加奖项</button></div>';
+    if (!aw.length) h += '<div class="sm-prov-empty">暂无奖项，点「添加奖项」新增，可自定义奖项名称与获奖比例</div>';
+    aw.forEach((a, ai) => {
+      h += '<div class="sm-prov-award-row">' +
+        '<input class="sm-input" data-notice-award="1" data-idx="' + j + '" data-ai="' + ai + '" data-af="name" value="' + smEsc(a.name || '') + '" placeholder="奖项名称，如 一等奖 / 金奖 / 特等奖">' +
+        '<input class="sm-input sm-prov-award-ratio" data-notice-award="1" data-idx="' + j + '" data-ai="' + ai + '" data-af="ratio" value="' + smEsc(a.ratio == null ? '' : a.ratio) + '" placeholder="比例 %">' +
+        '<button type="button" class="sm-btn danger" data-action="notice-award-del" data-idx="' + j + '" data-ai="' + ai + '">删除</button>' +
+        '</div>';
+    });
+    return h + '</div></div></div>';
+  }
   function smProvStagesHTML(it, idx, kind, label) {
     const key = kind + 'Stages';
     const arr = Array.isArray(it[key]) ? it[key] : [];
@@ -857,14 +870,27 @@
         '<div class="sm-field full"><label>奖励内容</label><textarea class="sm-input" rows="2" data-list="awards" data-idx="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div></div></div>',
     },
     notices: {
-      title: '全国赛通知（全国统一通知正文）', add: '发布新通知',
-      blank: () => ({ id: 'n-' + Math.random().toString(36).slice(2, 8), title: '', date: new Date().toISOString().slice(0, 10), pinned: false, summary: '', body: '' }),
-      item: (it, j) => '<div class="sm-item"><div class="sm-item-head"><span>通知 ' + (j + 1) + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="notices" data-idx="' + j + '">删除</button></div><div class="sm-form-grid">' +
-        '<div class="sm-field"><label>标题</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
-        '<div class="sm-field"><label>发布日期</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="date" value="' + smEsc(it.date || '') + '" placeholder="2026-12-24"></div>' +
-        '<div class="sm-field full"><label><input type="checkbox" data-list="notices" data-idx="' + j + '" data-field="pinned"' + (it.pinned ? ' checked' : '') + '> 置顶显示</label></div>' +
-        '<div class="sm-field full"><label>摘要（列表显示）</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
-        '<div class="sm-field full"><label>正文（每段一行）</label><textarea class="sm-input" rows="3" data-list="notices" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div></div></div>',
+      title: '全国赛通知（时间/地点/链接必填，奖项自由填写）', add: '添加全国赛通知',
+      blank: () => ({ id: 'n-' + Math.random().toString(36).slice(2, 8), signupStart: '', signupEnd: '', contestStart: '', contestEnd: '', venue: '', host: '', url: '', awards: [] }),
+      item: (it, j) => {
+        const f = (label, key, ph) => '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="' + key + '" value="' + smEsc(it[key] == null ? '' : it[key]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>';
+        const req = '<b class="sm-req">*</b>';
+        return '<div class="sm-item"><div class="sm-item-head"><span>全国赛通知 ' + (j + 1) + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="notices" data-idx="' + j + '">删除</button></div>' +
+          '<div class="sm-form-grid">' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>全国赛时间（必填：报名与比赛时间，直接修改后保存）</h4><div class="sm-form-grid">' +
+              f('报名开始时间' + req, 'signupStart', '如 2027-03-01') +
+              f('报名截止时间' + req, 'signupEnd', '如 2027-03-20') +
+              f('比赛开始时间' + req, 'contestStart', '如 2027-08-01') +
+              f('比赛结束时间' + req, 'contestEnd', '如 2027-08-05') +
+            '</div></div></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>全国赛地点（必填：举办地址；承办院校选填）</h4><div class="sm-form-grid">' +
+              '<div class="sm-field full"><label>举办地址' + req + '</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="venue" value="' + smEsc(it.venue || '') + '" placeholder="如 北京市海淀区 XX 路 XX 号"></div>' +
+              '<div class="sm-field full"><label>承办院校 / 单位（选填）</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="host" value="' + smEsc(it.host || '') + '" placeholder="如 清华大学"></div>' +
+            '</div></div></div>' +
+            '<div class="sm-field full"><label>全国赛通知链接（必填，点击右侧「打开」可在新页面查看原文）' + req + '</label><div class="sm-prov-link-row"><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="url" value="' + smEsc(it.url || '') + '" placeholder="https://..."><button type="button" class="sm-btn" data-action="notice-open" data-idx="' + j + '">打开链接</button></div></div>' +
+            smNoticeAwardsHTML(it, j) +
+          '</div></div>';
+      },
     },
     provincial: {
       title: '省赛 / 赛区通知（按省份或自定义赛区自由配置，可留空）', add: '添加省赛/赛区通知',
@@ -1269,9 +1295,35 @@
     return true;
   }
 
+  function validateNotices() {
+    if (!geState || !Array.isArray(geState.data.notices)) return true;
+    for (let i = 0; i < geState.data.notices.length; i++) {
+      const n = geState.data.notices[i] || {};
+      const miss = [];
+      if (!String(n.signupStart || '').trim()) miss.push('报名开始时间');
+      if (!String(n.signupEnd || '').trim()) miss.push('报名截止时间');
+      if (!String(n.contestStart || '').trim()) miss.push('比赛开始时间');
+      if (!String(n.contestEnd || '').trim()) miss.push('比赛结束时间');
+      if (!String(n.venue || '').trim()) miss.push('举办地址');
+      if (!String(n.url || '').trim()) miss.push('全国赛通知链接');
+      if (miss.length) {
+        toast('全国赛通知 ' + (i + 1) + ' 必填项未填：' + miss.join('、'), 'err');
+        try {
+          const a = document.querySelector('.sm-toc a[data-toc="sec-notices"]');
+          if (a) a.click();
+          const items = document.querySelectorAll('#geList-notices .sm-item');
+          if (items[i]) items[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+        return false;
+      }
+    }
+    return true;
+  }
+
   async function saveStdDraft() {
     if (!geState) return false;
     if (!validateProvincial()) return false;
+    if (!validateNotices()) return false;
     const text = serializeStd(geState.data);
     try {
       const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(geState.slug) + '/draft', { content: text });
@@ -1308,6 +1360,7 @@
   async function publishStd() {
     if (!geState) return;
     if (!validateProvincial()) return;
+    if (!validateNotices()) return;
     if (!confirm('确定把「' + (geState.data.meta.title || geState.slug) + '」发布到线上吗？发布后主站列表与子域名站点会立即生效。')) return;
     const ok = await saveStdDraft();
     if (!ok) return;
@@ -1405,6 +1458,12 @@
         const pv = geState.data.provincial && geState.data.provincial[Number(t.dataset.idx)];
         const st = pv && Array.isArray(pv[t.dataset.provAward + 'Stages']) ? pv[t.dataset.provAward + 'Stages'][Number(t.dataset.si)] : null;
         const aw = st && Array.isArray(st.awards) ? st.awards[Number(t.dataset.ai)] : null;
+        if (!aw) return;
+        aw[t.dataset.af] = t.value;
+        updateGeStatus();
+      } else if (t.dataset.noticeAward !== undefined) {
+        const n = geState.data.notices && geState.data.notices[Number(t.dataset.idx)];
+        const aw = n && Array.isArray(n.awards) ? n.awards[Number(t.dataset.ai)] : null;
         if (!aw) return;
         aw[t.dataset.af] = t.value;
         updateGeStatus();
@@ -1750,6 +1809,34 @@
           }
         });
         picker.click();
+        return;
+      }
+      if (act === 'notice-award-add' || act === 'notice-award-del') {
+        const ni = Number(btn.dataset.idx);
+        const n = geState && Array.isArray(geState.data.notices) ? geState.data.notices[ni] : null;
+        if (!n) return;
+        if (!Array.isArray(n.awards)) n.awards = [];
+        if (act === 'notice-award-add') {
+          n.awards.push({ name: '', ratio: '' });
+        } else {
+          const ai = Number(btn.dataset.ai);
+          const aw = n.awards[ai];
+          if (!aw) return;
+          const ok = await smConfirm('确定删除"' + (aw.name || ('奖项 ' + (ai + 1))) + '"吗？');
+          if (!ok) return;
+          n.awards.splice(ai, 1);
+        }
+        renderListInto('notices');
+        updateGeStatus();
+        return;
+      }
+      if (act === 'notice-open') {
+        const ni = Number(btn.dataset.idx);
+        const n = geState && Array.isArray(geState.data.notices) ? geState.data.notices[ni] : null;
+        let nu = n && n.url ? String(n.url).trim() : '';
+        if (!nu) { toast('请先填写全国赛通知链接', 'err'); return; }
+        if (!/^https?:\/\//i.test(nu)) nu = 'https://' + nu;
+        window.open(nu, '_blank', 'noopener');
         return;
       }
       if (act === 'prov-stage-add' || act === 'prov-stage-del' || act === 'prov-award-add' || act === 'prov-award-del') {
