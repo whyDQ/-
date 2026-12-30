@@ -699,13 +699,17 @@
       layout.style.setProperty('--w-toc', Math.round(cols.toc) + 'px');
       layout.style.setProperty('--w-pv', Math.round(cols.pv) + 'px');
     }
-    function clamp() {
+    function clamp(active) {
       const total = layout.clientWidth || 1400;
-      const minMain = 360;
-      cols.toc = Math.max(140, Math.min(360, cols.toc));
-      cols.pv = Math.max(280, Math.min(900, cols.pv));
-      const over = cols.toc + cols.pv + 20 + minMain - total;
-      if (over > 0) cols.pv = Math.max(240, cols.pv - over);
+      const gaps = 20;
+      cols.toc = Math.max(0, cols.toc);
+      cols.pv = Math.max(0, cols.pv);
+      if (active === 'toc') cols.toc = Math.min(cols.toc, Math.max(0, total - gaps - cols.pv));
+      else if (active === 'pv') cols.pv = Math.min(cols.pv, Math.max(0, total - gaps - cols.toc));
+      else {
+        cols.toc = Math.min(cols.toc, Math.max(0, total - gaps - cols.pv));
+        cols.pv = Math.min(cols.pv, Math.max(0, total - gaps - cols.toc));
+      }
       apply();
     }
     function drag(handle, which) {
@@ -718,7 +722,7 @@
         const move = (ev) => {
           const dx = ev.clientX - startX;
           if (which === 'toc') cols.toc = startToc + dx; else cols.pv = startPv - dx;
-          clamp();
+          clamp(which);
         };
         const up = () => {
           handle.classList.remove('dragging');
@@ -737,6 +741,9 @@
     drag(r1, 'toc');
     drag(r2, 'pv');
     clamp();
+    if (window.__colsResize) window.removeEventListener('resize', window.__colsResize);
+    window.__colsResize = () => clamp();
+    window.addEventListener('resize', window.__colsResize);
   }
 
   let previewBase = null;
