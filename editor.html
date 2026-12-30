@@ -17,8 +17,8 @@
 /* ===== 子站管理与通用子站编辑器 ===== */
   .btn[hidden]{display:none!important}
   .sm-overlay{position:fixed; inset:0; z-index:200; background:#F5F7FA; overflow:auto; padding:22px 22px 60px; font-size:13px; color:#14161A}
-  .sm-wrap{max-width:980px; margin:0 auto}
-  .sm-top{position:sticky; top:0; z-index:3; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; background:rgba(255,255,255,.95); backdrop-filter:blur(8px); border:1px solid #E6E9EF; border-radius:14px; box-shadow:0 10px 30px -24px rgba(16,24,40,.4)}
+  .sm-wrap{max-width:1180px; margin:0 auto}
+  .sm-top{position:static; z-index:3; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; background:rgba(255,255,255,.95); backdrop-filter:blur(8px); border:1px solid #E6E9EF; border-radius:14px; box-shadow:0 10px 30px -24px rgba(16,24,40,.4)}
   .sm-top-title{display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px; flex-wrap:wrap}
   .sm-top-sub{font-weight:400; color:#7A8291; font-size:12px}
   .sm-actions{display:flex; gap:8px; flex-wrap:wrap}
@@ -30,6 +30,20 @@
   .sm-btn.danger:hover{border-color:#D92D20; color:#D92D20}
   .sm-btn:disabled{opacity:.45; cursor:not-allowed}
   .sm-card{background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:16px 16px 14px; margin-bottom:14px}
+  .sm-layout{display:grid; grid-template-columns:190px minmax(0,1fr); gap:16px; align-items:start}
+  .sm-main{min-width:0}
+  .sm-toc{position:sticky; top:16px; background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:10px 8px; max-height:calc(100vh - 32px); overflow:auto}
+  .sm-toc-title{font-size:11px; letter-spacing:.06em; color:#98A1AE; font-weight:700; padding:2px 8px 8px}
+  .sm-toc a{display:block; padding:7px 9px; border-radius:8px; color:#4B5563; font-size:12.5px; line-height:1.35; text-decoration:none; margin-bottom:2px}
+  .sm-toc a:hover{background:#F5F7FA; color:#14161A}
+  .sm-toc a.on{background:#FFF1E5; color:#C2410C; font-weight:700}
+  .sm-card{scroll-margin-top:16px}
+  @media (max-width:900px){
+    .sm-layout{grid-template-columns:1fr}
+    .sm-toc{position:static; max-height:none; display:flex; gap:4px; overflow-x:auto; padding:8px; margin-bottom:2px}
+    .sm-toc-title{display:none}
+    .sm-toc a{white-space:nowrap; margin-bottom:0}
+  }
   .sm-card h3{margin:0 0 12px; font-size:13.5px}
   .sm-row{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:13px 16px; background:#fff; border:1px solid #E6E9EF; border-radius:13px; margin-bottom:10px}
   .sm-row-link{cursor:pointer; transition:border-color .15s, box-shadow .15s}
@@ -584,7 +598,59 @@
       '<div class="sm-note">线上地址（发布后生效）：<a href="' + smEsc(previewUrl) + '" target="_blank" rel="noopener">' + smEsc(previewUrl) + '</a>（草稿不会公开，发布上线后访客才能看到）。</div>';
     renderStdSections();
     renderAllLists();
+    buildStdToc();
     updateGeStatus();
+  }
+
+  const STD_TOC = [
+    ['sec-basic', '基本信息'],
+    ['sec-theme', '主题风格'],
+    ['sec-content', '内容区块'],
+    ['sec-schedule', '赛程安排'],
+    ['sec-rules', '参赛规则'],
+    ['sec-awards', '奖项设置'],
+    ['sec-notices', '通知公告'],
+    ['sec-docs', '官方文件'],
+    ['sec-reg', '报名说明'],
+    ['sec-footer', '页脚与高级'],
+  ];
+
+  function buildStdToc() {
+    if (!smWrap) return;
+    const cards = Array.from(smWrap.querySelectorAll(':scope > .sm-card'));
+    if (!cards.length) return;
+    const layout = document.createElement('div');
+    layout.className = 'sm-layout';
+    const aside = document.createElement('aside');
+    aside.className = 'sm-toc';
+    const main = document.createElement('div');
+    main.className = 'sm-main';
+    cards.forEach((c, i) => {
+      const t = STD_TOC[i];
+      if (t) c.id = t[0];
+      main.appendChild(c);
+    });
+    const note = smWrap.querySelector(':scope > .sm-note');
+    if (note) main.appendChild(note);
+    const items = STD_TOC.slice(0, cards.length);
+    aside.innerHTML = '<div class="sm-toc-title">目录</div>' +
+      items.map((t) => '<a href="#' + t[0] + '" data-toc="' + t[0] + '">' + t[1] + '</a>').join('');
+    layout.appendChild(aside);
+    layout.appendChild(main);
+    smWrap.appendChild(layout);
+    if (window.__tocScroll) window.removeEventListener('scroll', window.__tocScroll);
+    const links = Array.from(aside.querySelectorAll('a'));
+    window.__tocScroll = () => {
+      let cur = items[0][0];
+      for (const t of items) {
+        const el = document.getElementById(t[0]);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= 140) cur = t[0];
+      }
+      links.forEach((a) => a.classList.toggle('on', a.dataset.toc === cur));
+    };
+    window.addEventListener('scroll', window.__tocScroll, { passive: true });
+    window.__tocScroll();
   }
 
   async function saveStdDraft() {
