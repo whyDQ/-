@@ -30,7 +30,10 @@
   .sm-btn.danger:hover{border-color:#D92D20; color:#D92D20}
   .sm-btn:disabled{opacity:.45; cursor:not-allowed}
   .sm-card{background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:16px 16px 14px; margin-bottom:14px}
-  .sm-layout{display:grid; grid-template-columns:190px minmax(0,1fr) minmax(0,1.05fr); gap:16px; align-items:start}
+  .sm-layout{display:grid; grid-template-columns:var(--w-toc,190px) 10px minmax(0,1fr) 10px var(--w-pv,520px); gap:0; align-items:start}
+  .sm-resizer{position:sticky; top:86px; height:calc(100vh - 102px); cursor:col-resize; touch-action:none; display:flex; align-items:center; justify-content:center}
+  .sm-resizer::before{content:''; width:4px; height:46px; border-radius:3px; background:#D8DDE6; transition:background .15s, height .15s}
+  .sm-resizer:hover::before,.sm-resizer.dragging::before{background:#FF6B00; height:72px}
   .sm-preview{position:sticky; top:86px; height:calc(100vh - 102px); display:flex; flex-direction:column; background:#fff; border:1px solid #E6E9EF; border-radius:14px; overflow:hidden}
   .sm-preview-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; border-bottom:1px solid #EEF1F5; font-size:12px; font-weight:800; color:#14161A}
   .sm-preview-head em{font-style:normal; font-weight:400; font-size:11px; color:#98A1AE}
@@ -38,6 +41,7 @@
   @media (max-width:1180px){
     .sm-layout{grid-template-columns:170px minmax(0,1fr)}
     .sm-preview{grid-column:1/-1; position:static; height:70vh}
+    .sm-resizer{display:none}
   }
   .sm-main{min-width:0}
   .sm-toc{position:sticky; top:86px; background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:10px 8px; max-height:calc(100vh - 102px); overflow:auto}
@@ -673,6 +677,68 @@
     show(first);
   }
 
+  function setupResizers(layout) {
+    const main = layout.querySelector('.sm-main');
+    if (!main) return;
+    layout.querySelectorAll('.sm-resizer').forEach((r) => r.remove());
+    const r1 = document.createElement('div');
+    r1.className = 'sm-resizer';
+    r1.title = '拖动调整目录宽度（双击恢复默认）';
+    const r2 = document.createElement('div');
+    r2.className = 'sm-resizer';
+    r2.title = '拖动调整预览宽度（双击恢复默认）';
+    layout.insertBefore(r1, main);
+    const pv = layout.querySelector('.sm-preview');
+    if (pv) layout.insertBefore(r2, pv);
+    const cols = { toc: 190, pv: 520 };
+    try {
+      const s = JSON.parse(localStorage.getItem('boosbiz.editor.cols') || 'null');
+      if (s && s.toc && s.pv) { cols.toc = s.toc; cols.pv = s.pv; }
+    } catch (e) {}
+    function apply() {
+      layout.style.setProperty('--w-toc', Math.round(cols.toc) + 'px');
+      layout.style.setProperty('--w-pv', Math.round(cols.pv) + 'px');
+    }
+    function clamp() {
+      const total = layout.clientWidth || 1400;
+      const minMain = 360;
+      cols.toc = Math.max(140, Math.min(360, cols.toc));
+      cols.pv = Math.max(280, Math.min(900, cols.pv));
+      const over = cols.toc + cols.pv + 20 + minMain - total;
+      if (over > 0) cols.pv = Math.max(240, cols.pv - over);
+      apply();
+    }
+    function drag(handle, which) {
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        try { handle.setPointerCapture(e.pointerId); } catch (err) {}
+        handle.classList.add('dragging');
+        const startX = e.clientX;
+        const startToc = cols.toc, startPv = cols.pv;
+        const move = (ev) => {
+          const dx = ev.clientX - startX;
+          if (which === 'toc') cols.toc = startToc + dx; else cols.pv = startPv - dx;
+          clamp();
+        };
+        const up = () => {
+          handle.classList.remove('dragging');
+          handle.removeEventListener('pointermove', move);
+          handle.removeEventListener('pointerup', up);
+          try { localStorage.setItem('boosbiz.editor.cols', JSON.stringify({ toc: Math.round(cols.toc), pv: Math.round(cols.pv) })); } catch (err) {}
+        };
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', up);
+      });
+      handle.addEventListener('dblclick', () => {
+        cols.toc = 190; cols.pv = 520; clamp();
+        try { localStorage.removeItem('boosbiz.editor.cols'); } catch (err) {}
+      });
+    }
+    drag(r1, 'toc');
+    drag(r2, 'pv');
+    clamp();
+  }
+
   let previewBase = null;
   let previewTimer = null;
 
@@ -685,6 +751,7 @@
     box.className = 'sm-preview';
     box.innerHTML = '<div class="sm-preview-head"><span>实时预览</span><em id="pvState">加载中…</em></div><iframe id="pvFrame" title="实时预览"></iframe>';
     layout.appendChild(box);
+    setupResizers(layout);
     previewBase = null;
     const slug = geState.slug;
     fetch('/api/sites/' + encodeURIComponent(slug) + '/preview', { cache: 'no-store' })
