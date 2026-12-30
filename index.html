@@ -1,182 +1,30 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>橙赛 ORANGE CAMPUS｜大学生赛事发布与信息平台</title>
-  <meta name="description" content="橙赛 ORANGE CAMPUS 赛事发布平台：汇集大学生商科、工科、数学建模、程序设计等赛事信息，点击进入各赛事专属站点查看赛程、规则、奖项与官方文件。">
-  <meta name="theme-color" content="#FAF9F6">
-  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
-  <style>
-    :root {
-      --ink: #0E0F12;
-      --ink-2: #4A4E57;
-      --muted: #7C8088;
-      --line: rgba(14, 15, 18, .08);
-      --bg: #FAF9F6;
-      --surface: #FFFFFF;
-      --accent: #FF5A00;
-      --radius: 22px;
-      --ease: cubic-bezier(.16, 1, .3, 1);
-    }
-    * { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    body {
-      margin: 0; min-height: 100vh; color: var(--ink);
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-      line-height: 1.65; -webkit-font-smoothing: antialiased;
-      background:
-        radial-gradient(900px 500px at 84% -14%, rgba(255, 120, 40, .12), transparent 68%),
-        radial-gradient(680px 400px at -8% 18%, rgba(255, 190, 120, .14), transparent 70%),
-        var(--bg);
-      overflow-x: hidden;
-    }
-    a { color: inherit; text-decoration: none; }
-    .wrap { width: min(1180px, calc(100% - 48px)); margin: 0 auto; }
-
-    .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; }
-    .brand { display: inline-flex; align-items: center; gap: 11px; }
-    .mark {
-      width: 36px; height: 36px; border-radius: 11px; display: inline-flex; align-items: center; justify-content: center;
-      background: linear-gradient(140deg, #FF8A3D, #F04E00); color: #fff; font-weight: 800; font-size: 17px;
-      box-shadow: 0 8px 20px -10px rgba(240, 78, 0, .7);
-    }
-    .brand-name { display: flex; flex-direction: column; line-height: 1.05; }
-    .brand-name strong { font-size: 16px; font-weight: 750; letter-spacing: .2px; }
-    .brand-name small { margin-top: 4px; font-size: 9.5px; font-weight: 650; letter-spacing: 2.1px; color: var(--muted); }
-    .top-note {
-      display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 999px;
-      border: 1px solid var(--line); background: rgba(255, 255, 255, .72);
-      font-size: 12.5px; font-weight: 600; color: var(--ink-2);
-    }
-    .top-note i { width: 6px; height: 6px; border-radius: 50%; background: #16A34A; }
-
-    .intro { padding: 76px 0 40px; max-width: 880px; }
-    .kicker {
-      display: inline-flex; align-items: center; gap: 9px; margin: 0 0 20px;
-      font-size: 11px; font-weight: 700; letter-spacing: 2.4px; color: var(--accent);
-    }
-    .kicker::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
-    .intro h1 { margin: 0; font-size: clamp(38px, 5.6vw, 66px); line-height: 1.08; letter-spacing: -2px; font-weight: 800; }
-    .intro h1 span { color: #A2A5AB; }
-    .lede { margin: 22px 0 0; max-width: 620px; font-size: 16px; color: var(--ink-2); }
-
-    .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 26px 0 18px; }
-    .filters { display: flex; gap: 8px; flex-wrap: wrap; }
-    .filter {
-      height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line);
-      background: rgba(255, 255, 255, .7); color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
-      transition: background .2s ease, color .2s ease, border-color .2s ease;
-    }
-    .filter:hover { border-color: rgba(14, 15, 18, .22); color: var(--ink); }
-    .filter.is-active { background: var(--ink); border-color: var(--ink); color: #fff; }
-    .count { font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 22px; padding-bottom: 8px; min-height: 480px; }
-    .state {
-      grid-column: 1 / -1; padding: 40px 24px; border-radius: var(--radius);
-      border: 1px dashed var(--line); background: rgba(255, 255, 255, .6);
-      color: var(--muted); text-align: center; font-size: 14px;
-    }
-    .card {
-      position: relative; display: flex; flex-direction: column; background: var(--surface);
-      border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden;
-      box-shadow: 0 1px 2px rgba(14, 15, 18, .03);
-      transition: transform .5s var(--ease), box-shadow .5s var(--ease), border-color .3s ease;
-      animation: rise .6s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms);
-    }
-    .card:hover, .card:focus-visible {
-      transform: translateY(-5px); border-color: rgba(14, 15, 18, .14);
-      box-shadow: 0 30px 64px -34px rgba(14, 15, 18, .38); outline: none;
-    }
-    .card:focus-visible { box-shadow: 0 0 0 3px rgba(255, 90, 0, .32), 0 30px 64px -34px rgba(14, 15, 18, .38); }
-    .cover { position: relative; aspect-ratio: 16 / 9; overflow: hidden; background: linear-gradient(140deg, #FFE3CF, #FFB98A); }
-    .cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 1s var(--ease); }
-    .card:hover .cover img { transform: scale(1.04); }
-    .cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(14, 15, 18, .34), rgba(14, 15, 18, 0) 48%); }
-    .chip-row { position: absolute; left: 14px; top: 14px; z-index: 1; display: flex; gap: 6px; flex-wrap: wrap; }
-    .chip {
-      display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 10px; border-radius: 999px;
-      background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-      font-size: 11.5px; font-weight: 650; color: var(--ink);
-    }
-    .chip i { width: 6px; height: 6px; border-radius: 50%; background: var(--card-accent, var(--accent)); }
-    .chip-status { position: absolute; right: 14px; top: 14px; z-index: 1; }
-    .chip-status.open { background: rgba(236, 253, 243, .94); color: #047857; }
-    .chip-status.soon { background: rgba(255, 247, 237, .95); color: #C2410C; }
-    .chip-status.closed { background: rgba(243, 244, 246, .94); color: #6B7280; }
-
-    .card-body { display: flex; flex-direction: column; flex: 1; padding: 20px 20px 18px; }
-    .card h3 { margin: 0; font-size: 19px; line-height: 1.35; letter-spacing: -.3px; font-weight: 750; }
-    .organizer { margin: 7px 0 0; font-size: 12.5px; color: var(--muted); }
-    .summary {
-      margin: 10px 0 0; font-size: 13.5px; line-height: 1.65; color: var(--ink-2);
-      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-    }
-    .meta { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 14px; font-size: 12.5px; color: var(--ink-2); }
-    .meta span { display: inline-flex; align-items: center; gap: 5px; }
-    .meta b { font-weight: 600; color: var(--muted); }
-    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
-    .tags span { font-size: 11.5px; color: var(--muted); background: rgba(14, 15, 18, .045); padding: 3px 9px; border-radius: 999px; }
-    .card-foot {
-      margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line);
-      display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; color: var(--muted);
-    }
-    .card-foot { margin-top: 18px; }
-    .cta { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--card-accent, var(--accent)); }
-    .cta svg { width: 14px; height: 14px; transition: transform .25s ease; }
-    .card:hover .cta svg { transform: translateX(3px); }
-
-    footer { margin-top: 68px; padding: 26px 0 34px; border-top: 1px solid var(--line); }
-    footer p { margin: 0; font-size: 12.5px; color: var(--muted); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-
-    @keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-    @media (max-width: 640px) {
-      .wrap { width: calc(100% - 36px); }
-      .top { padding: 18px 0; }
-      .intro { padding: 50px 0 30px; }
-      .intro h1 { letter-spacing: -1.1px; }
-      .grid { grid-template-columns: 1fr; gap: 18px; min-height: 420px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .card, .cover img, .cta svg { transition: none; animation: none; }
-      .card:hover { transform: none; }
-    }
-  </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <link rel="preload" as="image" href="./boosbiz-assets/pass.webp">
+  <title>帛盛商赛 · 大学生赛事通知、备赛攻略与行业数据</title>
+  <meta name="description" content="帛盛商赛为大学生整理商业竞赛通知、报名截止时间、组队要求和备赛攻略，提供可追溯、可下载的行业数据。">
+  <link rel="icon" href="./boosbiz-assets/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./boosbiz-assets/style.css">
 </head>
 <body>
-  <div class="wrap">
-    <header class="top">
-      <a class="brand" href="/" aria-label="橙赛赛事发布平台首页">
-        <span class="mark" aria-hidden="true">橙</span>
-        <span class="brand-name"><strong>橙赛</strong><small>ORANGE CAMPUS</small></span>
-      </a>
-      <span class="top-note"><i></i>赛事信息发布平台 · 不设在线报名</span>
-    </header>
-
-    <main>
-      <section class="intro">
-        <p class="kicker">COMPETITION DIRECTORY</p>
-        <h1>发现下一场，<br><span>值得投入的比赛。</span></h1>
-        <p class="lede">汇集大学生商科、工科、数学建模、程序设计等赛事信息。点击卡片进入赛事专属站点，查看赛程安排、参赛规则、奖项设置与官方文件通知。</p>
-      </section>
-
-      <div class="toolbar">
-        <div class="filters" id="filters" role="tablist" aria-label="按类别筛选"></div>
-        <span class="count" id="siteCount" aria-live="polite"></span>
-      </div>
-      <section aria-label="赛事列表">
-        <div class="grid" id="cardGrid" aria-busy="true">
-          <div class="state">正在加载赛事…</div>
-        </div>
-      </section>
-    </main>
-
-    <footer>
-      <p><span>© <span id="year"></span> 橙赛 ORANGE CAMPUS</span><span>本站仅发布赛事信息，不提供在线报名服务</span></p>
-    </footer>
-  </div>
-  <script src="/portal.js"></script>
+  <a href="#content" class="skip">跳到正文</a>
+  <header class="mast" id="mast"></header>
+  <main id="content" tabindex="-1"></main>
+  <footer id="footer" class="container"></footer>
+  <dialog id="reader" class="sheet" aria-labelledby="article-title"></dialog>
+  <dialog id="quick" class="sheet" aria-label="搜索"></dialog>
+  <div id="notice" role="status" aria-live="polite"></div>
+  <noscript>请开启 JavaScript 查看帛盛商赛的赛事通知、备赛攻略和行业数据。</noscript>
+  <script src="./boosbiz-assets/config.js"></script>
+  <script src="./boosbiz-assets/core.js"></script>
+  <script src="./boosbiz-assets/feed.js"></script>
+  <script src="./boosbiz-assets/library.js"></script>
+  <script src="./boosbiz-assets/views.js"></script>
+  <script src="./boosbiz-assets/app.js"></script>
 </body>
 </html>
