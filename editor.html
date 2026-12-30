@@ -52,7 +52,7 @@
   .sm-sec-name{font-weight:800; font-size:12.5px; display:flex; align-items:center; gap:7px}
   .sm-sec-actions{display:flex; gap:6px}
   .sm-sec-actions .sm-btn{height:28px; padding:0 9px; font-size:11.5px}
-  .sm-items{display:flex; flex-direction:column; gap:8px; margin-top:6px}
+  .sm-items{display:flex; flex-direction:column; gap:8px; margin-top:6px; grid-column:1/-1}
   .sm-item{border:1px dashed #E6E9EF; border-radius:10px; padding:10px; background:#fff}
   .sm-item-head{display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#7A8291; margin-bottom:6px}
   .sm-item-head .sm-btn{height:26px; padding:0 8px; font-size:11px}
@@ -60,7 +60,7 @@
   .sm-note{margin:0 0 12px; padding:9px 12px; border-radius:10px; background:#FFF7ED; color:#9A4A00; font-size:12px; line-height:1.55}
   .sm-note.err{background:#FEF3F2; color:#B42318}
   .sm-note.ok{background:#ECFDF3; color:#027A48}
-  .sm-add-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px}
+  .sm-add-row{display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-top:10px; grid-column:1/-1}
   .sm-add-row select{height:34px; border:1px solid #E6E9EF; border-radius:9px; padding:0 8px; font:inherit; font-size:12.5px; background:#fff}
   .sm-status-line{margin:0 0 10px; font-size:12px; color:#667085}
   @media (max-width:720px){
@@ -359,7 +359,7 @@
               '<div class="sm-item-head"><span>卡片 ' + (j + 1) + '</span><button type="button" class="sm-btn danger" data-action="item-del" data-idx="' + i + '" data-j="' + j + '">删除</button></div>' +
               '<div class="sm-form-grid">' +
                 '<div class="sm-field"><label>标题</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
-                '<div class="sm-field"><label>链接（可选）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="link" value="' + smEsc(it.link || '') + '"></div>' +
+                '<div class="sm-field"><label>链接（可选，填网址或 /s/xxx/index.html）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="link" value="' + smEsc(it.link || '') + '" placeholder="https://… 或 /s/xxx/index.html"></div>' +
                 '<div class="sm-field full"><label>说明</label><textarea class="sm-input" rows="2" data-sec="' + i + '" data-j="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div>' +
                 '<div class="sm-field full"><label>图片地址（可选）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="image" value="' + smEsc(it.image || '') + '"></div>' +
               '</div></div>';

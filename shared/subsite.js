@@ -1,5 +1,5 @@
 (function(){'use strict';var root=document.getElementById('subsite-app');if(!root)return;var C=window.SITE_CONTENT;function esc(s){return String(s===undefined||s===null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
-function safeUrl(u){var s=String(u||'').trim();if(!s)return'';if(/^https?:\/\//i.test(s)||s.charAt(0)==='/'||s.charAt(0)==='#'||s.indexOf('./')===0)return s;return'';}
+function safeUrl(u){var s=String(u||'').trim();if(!s)return'';if(/^https?:\/\//i.test(s)||s.charAt(0)==='/'||s.charAt(0)==='#'||s.indexOf('./')===0)return s;if(/^[a-z0-9-]+(\.[a-z0-9-]+)+([\/?#].*)?$/i.test(s))return'https://'+s;return'';}
 function safeColor(c,fb){return/^#[0-9a-fA-F]{3,8}$/.test(String(c||'').trim())?String(c).trim():fb;}
 function isLocal(){return/^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname)||location.protocol==='file:';}
 function mainUrl(){return isLocal()?'/':'https://boosbiz.com/';}
