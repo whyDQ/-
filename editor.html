@@ -525,6 +525,8 @@
     d.registration = d.registration || { note: '', method: '', officialUrl: '' };
     if (typeof d.meta.tags === 'string') d.meta.tags = d.meta.tags.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
     if (!Array.isArray(d.meta.tags)) d.meta.tags = [];
+    if (typeof d.meta.categories === 'string') d.meta.categories = d.meta.categories.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
+    if (!Array.isArray(d.meta.categories)) d.meta.categories = [];
     d.notices.forEach((n) => { if (!n.id) n.id = 'n-' + Math.random().toString(36).slice(2, 8); });
     d.sections.forEach((sec) => {
       if (!sec.id) sec.id = 'sec-' + Math.random().toString(36).slice(2, 8);
@@ -549,6 +551,7 @@
       if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
       const d = normalizeStdData(parseContentJS(j.content));
       const site = smSites.find((s) => s.slug === slug) || { slug, title: j.title || slug };
+      if (!d.meta.categories.length && Array.isArray(site.categories)) d.meta.categories = site.categories.slice();
       geState = { slug, site, data: d, source: j.source, savedJSON: JSON.stringify(d) };
       renderStdEditor();
     } catch (e) {
@@ -710,6 +713,7 @@
           '<div class="sm-field full"><label>页面描述（搜索引擎 / 分享摘要）</label><input class="sm-input" data-bind="meta.description" value="' + smEsc(meta.description || '') + '"></div>' +
           '<div class="sm-field"><label>主办单位</label><input class="sm-input" data-bind="meta.organizer" value="' + smEsc(meta.organizer || '') + '"></div>' +
           '<div class="sm-field"><label>类别（商科 / 工科 / 数学建模 等）</label><input class="sm-input" data-bind="meta.category" value="' + smEsc(meta.category || '') + '"></div>' +
+          '<div class="sm-field"><label>分类标签（多个用逗号分隔，显示在「赛事通知」顶部分类筛选里）</label><input class="sm-input" data-bind="meta.categories" value="' + smEsc((meta.categories || []).join('，')) + '"></div>' +
           '<div class="sm-field"><label>参赛形式（线上 / 线下 / 线上线下）</label><input class="sm-input" data-bind="meta.mode" value="' + smEsc(meta.mode || '') + '"></div>' +
           '<div class="sm-field"><label>截止日期（如 2027-03-15）</label><input class="sm-input" data-bind="meta.deadline" value="' + smEsc(meta.deadline || '') + '"></div>' +
           '<div class="sm-field"><label>组队要求</label><input class="sm-input" data-bind="meta.teamSize" value="' + smEsc(meta.teamSize || '') + '"></div>' +
@@ -1065,6 +1069,11 @@
       if (t.dataset.bind) {
         if (t.dataset.bind === 'meta.tags') {
           geState.data.meta.tags = String(t.value || '').split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
+          updateGeStatus();
+          return;
+        }
+        if (t.dataset.bind === 'meta.categories') {
+          geState.data.meta.categories = String(t.value || '').split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
           updateGeStatus();
           return;
         }

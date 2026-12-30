@@ -1351,6 +1351,8 @@ class Handler(BaseHTTPRequestHandler):
                             site[k] = str(meta.get(k))[:120]
                     if isinstance(meta.get('tags'), list):
                         site['tags'] = [str(t)[:30] for t in meta.get('tags', []) if str(t).strip()][:8]
+                    if isinstance(meta.get('categories'), list) and meta.get('categories'):
+                        site['categories'] = [str(c)[:20] for c in meta.get('categories', []) if str(c).strip()][:8]
                     site['subdomain'] = slug + '.boosbiz.com'
             site['status'] = 'published'
             site['updatedAt'] = now_iso()
