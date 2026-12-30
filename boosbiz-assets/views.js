@@ -74,10 +74,7 @@ function dataList(arr){
  return `<article class="data-row"><a href="${articleHref(i)}"><b>${esc(i.title)}</b> ${icon('ne',17)}</a><span>${esc(i.year)} 年 ${esc(o.label.replace(/月$/,' 月'))}</span><span><b>${num(o.value)}</b> ${esc(i.unit)}</span><span>${rate(o.yoy)}</span><div><button class="round" data-csv="${i.id}" title="下载 CSV" aria-label="下载 ${esc(i.title)}">${icon('download',19)}</button>${bookmark(i)}</div></article>`}).join('')}</div>`;
 }
 function articleHeading(i){
- // Keep a quoted competition title together when it fits the line.
- const parts=i.type==='event'&&i.title.match(/^(.{4,})([“「《][^”」》]{2,14}[”」》].{0,5})$/u);
- if(!parts)return esc(i.title);
- return '<span class="title-run">'+esc(parts[1])+'</span><wbr><span class="title-run">'+esc(parts[2])+'</span>';
+ return esc(i.title);
 }
 function articleMarkup(i,draft=false){
  const shareLabel=preview?i.source?"复制标题和来源":"复制标题":"复制链接";
