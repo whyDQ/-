@@ -70,12 +70,17 @@
   .sm-row-link{cursor:pointer; transition:border-color .15s, box-shadow .15s}
   .sm-row-link:hover{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.10)}
   .sm-hint{margin:3px 0 0; font-size:11px; color:#7A8291; line-height:1.6}
-  .sm-evts-read{font-size:12.5px; color:#475569; margin-bottom:8px; line-height:1.6}
-  .sm-evts-read b{color:#C2410C; font-weight:700}
   .sm-evts{display:flex; flex-wrap:wrap; gap:8px}
   .sm-evt{min-height:32px; padding:0 13px; border-radius:999px; border:1px solid #E6E9EF; background:#fff; color:#5B6472; font-size:12.5px; cursor:pointer; font-family:inherit; transition:border-color .2s, background-color .2s, color .2s, box-shadow .25s}
   .sm-evt:hover{border-color:#FF6B00; color:#C2410C}
   .sm-evt.on{background:#FFF1E5; border-color:#FF6B00; color:#C2410C; font-weight:700; box-shadow:0 0 0 3px rgba(255,107,0,.08)}
+  .sm-evt b{font-weight:400; margin-left:5px; opacity:.75}
+  .sm-evtsearch{margin-top:10px}
+  .sm-evtres{margin-top:6px; border:1px solid #E6E9EF; border-radius:12px; background:#fff; padding:6px; max-height:240px; overflow:auto; box-shadow:0 14px 30px -24px rgba(16,24,40,.3)}
+  .sm-evtres[hidden]{display:none}
+  .sm-evtopt{display:block; width:100%; text-align:left; padding:8px 10px; border:0; border-radius:8px; background:none; font-size:12.5px; color:#334155; cursor:pointer; font-family:inherit; transition:background-color .2s}
+  .sm-evtopt:hover{background:#F5F7FA; color:#14161A}
+  .sm-evtnone{padding:8px 10px; font-size:12px; color:#94A3B8}
   .sm-hint b{color:#5B6472; font-weight:700}
   .sm-img-row{display:flex; gap:8px; align-items:center}
   .sm-img-row .sm-input{flex:1; min-width:0}
@@ -327,14 +332,35 @@
   function hmSelect(label, key, val, opts) {
     return '<div class="sm-field"><label>' + label + '</label><select class="sm-input" data-hm="' + key + '">' + opts.map((o) => '<option value="' + o[0] + '"' + (String(val) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
   }
-  function hmEventChips(it) {
+  function hmEventSelHTML(it) {
     const sel = Array.isArray(it.events) ? it.events : [];
-    return '<div class="sm-evts">' + (smSites.length
-      ? smSites.map((s) => {
-          const on = sel.indexOf(s.slug) >= 0;
-          return '<button type="button" class="sm-evt' + (on ? ' on' : '') + '" data-action="hm-event" data-slug="' + smEsc(s.slug) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + smEsc(s.title || s.slug) + '</button>';
-        }).join('')
-      : '<span class="sm-hint">赛事列表加载中…</span>') + '</div>';
+    if (!sel.length) return '<span class="sm-hint">还没有关联赛事，在下方搜索添加</span>';
+    return sel.map((slug) => {
+      const s = smSites.find((x) => x.slug === slug);
+      const name = s ? (s.title || slug) : slug;
+      return '<button type="button" class="sm-evt on" data-action="hm-event" data-slug="' + smEsc(slug) + '" title="点击取消关联">' + smEsc(name) + '<b>×</b></button>';
+    }).join('');
+  }
+  function hmEventResHTML(it, q) {
+    const sel = Array.isArray(it.events) ? it.events : [];
+    const kw = String(q || '').trim().toLowerCase();
+    if (!kw) return '';
+    const hits = smSites.filter((s) => {
+      if (sel.indexOf(s.slug) >= 0) return false;
+      const title = String(s.title || s.slug).toLowerCase();
+      const tags = Array.isArray(s.tags) ? s.tags.join(' ').toLowerCase() : '';
+      return title.indexOf(kw) >= 0 || tags.indexOf(kw) >= 0 || String(s.slug).toLowerCase().indexOf(kw) >= 0;
+    });
+    if (!hits.length) return '<div class="sm-evtnone">没有找到可添加的赛事</div>';
+    return hits.slice(0, 8).map((s) => '<button type="button" class="sm-evtopt" data-action="hm-event-add" data-slug="' + smEsc(s.slug) + '">' + smEsc(s.title || s.slug) + '</button>').join('');
+  }
+  function hmEventChips(it) {
+    const q = window.__hmEventQ || '';
+    return '<div class="sm-evts" id="hmEventSel">' + hmEventSelHTML(it) + '</div>' +
+      '<div class="sm-evtsearch">' +
+        '<input class="sm-input" id="hmEventQuery" placeholder="搜索赛事名称添加，如 三创赛、数学建模" autocomplete="off" value="' + smEsc(q) + '">' +
+        '<div class="sm-evtres" id="hmEventRes"' + (q.trim() ? '' : ' hidden') + '>' + hmEventResHTML(it, q) + '</div>' +
+      '</div>';
   }
 
   function hmPointRow(j, p) {
@@ -380,6 +406,10 @@
         '</div><div class="sm-add-row"><button type="button" class="sm-btn" data-action="hm-point-add">＋ 添加一期</button></div></div>';
     }
     body.innerHTML = h;
+    if (!isData && window.__hmEventQ) {
+      const eq = document.getElementById('hmEventQuery');
+      if (eq) { eq.focus(); try { eq.setSelectionRange(eq.value.length, eq.value.length); } catch (e) {} }
+    }
   }
 
   async function saveHome() {
@@ -1173,9 +1203,33 @@
       }
     });
 
+    smWrap.addEventListener('keydown', (e) => {
+      const t = e.target;
+      if (!t || t.id !== 'hmEventQuery') return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const first = document.querySelector('#hmEventRes .sm-evtopt');
+        if (first) first.click();
+      } else if (e.key === 'Escape') {
+        t.value = '';
+        window.__hmEventQ = '';
+        const box = document.getElementById('hmEventRes');
+        if (box) { box.hidden = true; box.innerHTML = ''; }
+      }
+    });
     smWrap.addEventListener('input', (e) => {
       const t = e.target;
       if (!t || !t.dataset) return;
+      if (t.id === 'hmEventQuery' && homeItems && homeEditing >= 0) {
+        window.__hmEventQ = t.value;
+        const box = document.getElementById('hmEventRes');
+        const eit = homeItems[homeEditing];
+        if (box && eit) {
+          box.innerHTML = hmEventResHTML(eit, t.value);
+          box.hidden = !String(t.value || '').trim();
+        }
+        return;
+      }
       if (t.dataset.hm !== undefined && homeItems && homeEditing >= 0) {
         const it = homeItems[homeEditing];
         if (!it) return;
@@ -1230,6 +1284,7 @@
       }
       if (act === 'hm-edit') {
         await ensureSitesLoaded();
+        window.__hmEventQ = '';
         homeEditing = Number(btn.dataset.idx);
         renderHead();
         renderHome();
@@ -1242,8 +1297,22 @@
         const eslug = btn.dataset.slug || '';
         const ek = eit.events.indexOf(eslug);
         if (ek >= 0) eit.events.splice(ek, 1);
-        else eit.events.push(eslug);
         eit.related = eit.events[0] || '';
+        homeDirty = true;
+        renderHomeEditor();
+        updateHmStatus();
+        return;
+      }
+      if (act === 'hm-event-add') {
+        const eit2 = homeItems && homeItems[homeEditing];
+        if (!eit2) return;
+        if (!Array.isArray(eit2.events)) eit2.events = [];
+        const aslug = btn.dataset.slug || '';
+        if (aslug && eit2.events.indexOf(aslug) < 0) {
+          if (eit2.events.length >= 5) { toast('最多关联 5 场赛事', 'err'); return; }
+          eit2.events.push(aslug);
+        }
+        eit2.related = eit2.events[0] || '';
         homeDirty = true;
         renderHomeEditor();
         updateHmStatus();
@@ -1269,6 +1338,7 @@
       }
       if (act === 'hm-add') {
         await ensureSitesLoaded();
+        window.__hmEventQ = '';
         if (!homeItems) homeItems = [];
         const stamp = Date.now().toString(36);
         const today = new Date().toISOString().slice(0, 10);
