@@ -17,7 +17,7 @@
 /* ===== 子站管理与通用子站编辑器 ===== */
   .btn[hidden]{display:none!important}
   .sm-overlay{position:fixed; inset:0; z-index:200; background:#F5F7FA; overflow:auto; padding:22px 22px 60px; font-size:13px; color:#14161A}
-  .sm-wrap{max-width:1180px; margin:0 auto}
+  .sm-wrap{max-width:1580px; margin:0 auto}
   .sm-top{position:sticky; top:0; z-index:6; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px 16px; margin-bottom:14px; background:rgba(255,255,255,.95); backdrop-filter:blur(8px); border:1px solid #E6E9EF; border-radius:14px; box-shadow:0 10px 30px -24px rgba(16,24,40,.4)}
   .sm-top-title{display:flex; align-items:center; gap:10px; font-weight:800; font-size:15px; flex-wrap:wrap}
   .sm-top-sub{font-weight:400; color:#7A8291; font-size:12px}
@@ -30,7 +30,15 @@
   .sm-btn.danger:hover{border-color:#D92D20; color:#D92D20}
   .sm-btn:disabled{opacity:.45; cursor:not-allowed}
   .sm-card{background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:16px 16px 14px; margin-bottom:14px}
-  .sm-layout{display:grid; grid-template-columns:190px minmax(0,1fr); gap:16px; align-items:start}
+  .sm-layout{display:grid; grid-template-columns:190px minmax(0,1fr) minmax(0,1.05fr); gap:16px; align-items:start}
+  .sm-preview{position:sticky; top:86px; height:calc(100vh - 102px); display:flex; flex-direction:column; background:#fff; border:1px solid #E6E9EF; border-radius:14px; overflow:hidden}
+  .sm-preview-head{display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; border-bottom:1px solid #EEF1F5; font-size:12px; font-weight:800; color:#14161A}
+  .sm-preview-head em{font-style:normal; font-weight:400; font-size:11px; color:#98A1AE}
+  .sm-preview iframe{flex:1; width:100%; border:0; display:block; background:#fff}
+  @media (max-width:1180px){
+    .sm-layout{grid-template-columns:170px minmax(0,1fr)}
+    .sm-preview{grid-column:1/-1; position:static; height:70vh}
+  }
   .sm-main{min-width:0}
   .sm-toc{position:sticky; top:86px; background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:10px 8px; max-height:calc(100vh - 102px); overflow:auto}
   .sm-toc-title{font-size:11px; letter-spacing:.06em; color:#98A1AE; font-weight:700; padding:2px 8px 8px}
@@ -388,6 +396,7 @@
     const dirtyNow = JSON.stringify(geState.data) !== geState.savedJSON;
     box.textContent = dirtyNow ? '● 有未保存修改' : '已保存 · 无修改';
     box.style.color = dirtyNow ? '#B54708' : '#667085';
+    schedulePreview();
   }
 
   function renderStdSections() {
@@ -606,6 +615,7 @@
     renderStdSections();
     renderAllLists();
     buildStdToc();
+    initPreview();
     updateGeStatus();
   }
 
@@ -661,6 +671,47 @@
     });
     const first = items.some((t) => t[0] === window.__tocActive) ? window.__tocActive : items[0][0];
     show(first);
+  }
+
+  let previewBase = null;
+  let previewTimer = null;
+
+  function initPreview() {
+    const layout = smWrap ? smWrap.querySelector('.sm-layout') : null;
+    if (!layout) return;
+    const old = layout.querySelector('.sm-preview');
+    if (old) old.remove();
+    const box = document.createElement('div');
+    box.className = 'sm-preview';
+    box.innerHTML = '<div class="sm-preview-head"><span>实时预览</span><em id="pvState">加载中…</em></div><iframe id="pvFrame" title="实时预览"></iframe>';
+    layout.appendChild(box);
+    previewBase = null;
+    const slug = geState.slug;
+    fetch('/api/sites/' + encodeURIComponent(slug) + '/preview', { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then((html) => {
+        previewBase = html.replace(/<div style="background:#14161A[^>]*>[\s\S]*?<\/div>/, '');
+        updatePreview();
+      })
+      .catch(() => {
+        const s = document.getElementById('pvState');
+        if (s) s.textContent = '预览不可用（需更新后台程序并重启）';
+      });
+  }
+
+  function updatePreview() {
+    const fr = document.getElementById('pvFrame');
+    const s = document.getElementById('pvState');
+    if (!fr || !previewBase || !geState) return;
+    const content = serializeStd(geState.data);
+    const html = previewBase.replace(/<script>[\s\S]*?window\.SITE_CONTENT[\s\S]*?<\/script>/, () => '<script>' + content.replace(/<\/script/gi, '<\\/script') + '<\/script>');
+    fr.srcdoc = html;
+    if (s) s.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
+  }
+
+  function schedulePreview() {
+    if (previewTimer) clearTimeout(previewTimer);
+    previewTimer = setTimeout(updatePreview, 400);
   }
 
   async function saveStdDraft() {
