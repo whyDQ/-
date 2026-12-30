@@ -193,6 +193,7 @@
   .sm-prov-award-row .sm-input{flex:1; min-width:0}
   .sm-prov-award-ratio{flex:0 0 96px !important}
   .sm-prov-empty{font-size:11.5px; color:#94A3B8; padding:6px 0}
+  .sm-req{color:#D92D20; font-weight:800; margin-left:3px}
 </style>
 </head>
 <body>
@@ -867,35 +868,38 @@
     },
     provincial: {
       title: '省赛通知（按省份配置，可留空）', add: '添加省份通知',
-      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), region: '', province: '', name: '', url: '', signupStart: '', signupEnd: '', promoteSchool: { type: 'ratio', ratio: '', quota: '' }, promoteNational: { type: 'ratio', ratio: '', quota: '' }, provStages: [], nationalStages: [], venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
+      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), region: '', province: '', name: '', url: '', signupStart: '', signupEnd: '', contestStart: '', contestEnd: '', promoteSchool: { type: 'ratio', ratio: '', quota: '' }, promoteNational: { type: 'ratio', ratio: '', quota: '' }, provStages: [], nationalStages: [], venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
       item: (it, j) => {
         const f = (label, key, ph) => '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="' + key + '" value="' + smEsc(it[key] == null ? '' : it[key]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + '></div>';
+        const req = '<b class="sm-req">*</b>';
         const reg = String(it.region || '');
         const provList = REGION_MAP[reg] || PROVINCES;
-        const regionSel = '<div class="sm-field"><label>区域（一级，如 华东）</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="region"><option value="">请选择区域</option>' + Object.keys(REGION_MAP).map((r) => '<option value="' + r + '"' + (reg === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>';
-        const provinceSel = '<div class="sm-field"><label>省份（二级，可不选；只选区域也可以）</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province"><option value="">不选省份（仅区域）</option>' + provList.map((p) => '<option value="' + p + '"' + (it.province === p ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div>';
+        const regionSel = '<div class="sm-field"><label>区域（一级）' + req + '</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="region"><option value="">请选择区域</option>' + Object.keys(REGION_MAP).map((r) => '<option value="' + r + '"' + (reg === r ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></div>';
+        const provinceSel = '<div class="sm-field"><label>省份（二级，选填；只选区域也可）</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province"><option value="">不选省份（仅区域）</option>' + provList.map((p) => '<option value="' + p + '"' + (it.province === p ? ' selected' : '') + '>' + p + '</option>').join('') + '</select></div>';
         return '<div class="sm-item"><div class="sm-item-head"><span>省赛通知 ' + (j + 1) + ((it.region || it.province) ? ' · ' + smEsc((it.region || '') + (it.region && it.province ? ' / ' : '') + (it.province || '')) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div>' +
           '<div class="sm-form-grid">' +
             regionSel + provinceSel +
-            '<div class="sm-field full"><label>通知名称（自定义，如 2027 年广东省赛通知 / 华东赛区通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
-            '<div class="sm-field full"><label>省级通知链接（点击右侧「打开」可在新页面查看原文）</label><div class="sm-prov-link-row"><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="url" value="' + smEsc(it.url || '') + '" placeholder="https://..."><button type="button" class="sm-btn" data-action="prov-open" data-idx="' + j + '">打开链接</button></div><p class="sm-hint">保存后显示在子站省赛通知卡片，访客点击会在新页面打开对应通知。</p></div>' +
-            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛报名时间（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
-              f('报名开始时间', 'signupStart', '如 2027-03-01') +
-              f('报名截止时间', 'signupEnd', '如 2027-03-20') +
+            '<div class="sm-field full"><label>通知名称（自定义，如 2027 年广东省赛通知 / 华东赛区通知）' + req + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
+            '<div class="sm-field full"><label>省级通知链接（点击右侧「打开」可在新页面查看原文）' + req + '</label><div class="sm-prov-link-row"><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="url" value="' + smEsc(it.url || '') + '" placeholder="https://..."><button type="button" class="sm-btn" data-action="prov-open" data-idx="' + j + '">打开链接</button></div><p class="sm-hint">保存后显示在子站省赛通知卡片，访客点击会在新页面打开对应通知。</p></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛时间（必填：报名与比赛时间，直接修改后保存）</h4><div class="sm-form-grid">' +
+              f('报名开始时间' + req, 'signupStart', '如 2027-03-01') +
+              f('报名截止时间' + req, 'signupEnd', '如 2027-03-20') +
+              f('比赛开始时间' + req, 'contestStart', '如 2027-04-10') +
+              f('比赛结束时间' + req, 'contestEnd', '如 2027-04-12') +
             '</div></div></div>' +
-            '<div class="sm-field full"><div class="sm-prov-block time"><h4>晋级路径（校赛晋省赛 / 省赛晋国赛，分别独立配置）</h4>' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛地点（必填：举办地址；承办院校选填）</h4><div class="sm-form-grid">' +
+              '<div class="sm-field full"><label>举办地址' + req + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="venue" value="' + smEsc(it.venue || '') + '" placeholder="如 广州市天河区 XX 路 XX 号"></div>' +
+              '<div class="sm-field full"><label>承办院校 / 单位（选填）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="host" value="' + smEsc(it.host || '') + '" placeholder="如 华南理工大学"></div>' +
+            '</div></div></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block"><h4>晋级路径（选填，校赛晋省赛 / 省赛晋国赛，分别独立配置）</h4>' +
               smProvPromoteHTML(it.promoteSchool, '校赛晋省赛', 'prov-promote="school" data-idx="' + j + '"') +
               smProvPromoteHTML(it.promoteNational, '省赛晋国赛', 'prov-promote="national" data-idx="' + j + '"') +
             '</div></div>' +
-            '<div class="sm-field full">' + smProvStagesHTML(it, j, 'prov', '省赛阶段') + '</div>' +
-            '<div class="sm-field full">' + smProvStagesHTML(it, j, 'national', '国赛阶段') + '</div>' +
-            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛地点（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
-              '<div class="sm-field full"><label>举办地址</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="venue" value="' + smEsc(it.venue || '') + '" placeholder="如 广州市天河区 XX 路 XX 号"></div>' +
-              '<div class="sm-field full"><label>承办院校 / 单位</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="host" value="' + smEsc(it.host || '') + '" placeholder="如 华南理工大学"></div>' +
-            '</div></div></div>' +
-            f('发布日期', 'date', '2027-03-01') +
-            '<div class="sm-field full"><label>摘要（列表显示）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
-            '<div class="sm-field full"><label>正文（每段一行）</label><textarea class="sm-input" rows="3" data-list="provincial" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div>' +
+            '<div class="sm-field full">' + smProvStagesHTML(it, j, 'prov', '省赛阶段（选填）') + '</div>' +
+            '<div class="sm-field full">' + smProvStagesHTML(it, j, 'national', '国赛阶段（选填）') + '</div>' +
+            '<div class="sm-field full"><label>发布日期（选填）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="date" value="' + smEsc(it.date || '') + '" placeholder="2027-03-01"></div>' +
+            '<div class="sm-field full"><label>摘要（选填，列表显示）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
+            '<div class="sm-field full"><label>正文（选填，每段一行）</label><textarea class="sm-input" rows="3" data-list="provincial" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div>' +
           '</div></div>';
       },
     },
@@ -1237,8 +1241,37 @@
     previewTimer = setTimeout(updatePreview, 400);
   }
 
+  function validateProvincial() {
+    if (!geState || !Array.isArray(geState.data.provincial)) return true;
+    for (let i = 0; i < geState.data.provincial.length; i++) {
+      const it = geState.data.provincial[i] || {};
+      const miss = [];
+      if (!String(it.region || '').trim() && !String(it.province || '').trim()) miss.push('区域/省份');
+      if (!String(it.name || '').trim()) miss.push('通知名称');
+      if (!String(it.url || '').trim()) miss.push('省级通知链接');
+      if (!String(it.signupStart || '').trim()) miss.push('报名开始时间');
+      if (!String(it.signupEnd || '').trim()) miss.push('报名截止时间');
+      if (!String(it.contestStart || '').trim()) miss.push('比赛开始时间');
+      if (!String(it.contestEnd || '').trim()) miss.push('比赛结束时间');
+      if (!String(it.venue || '').trim()) miss.push('举办地址');
+      if (miss.length) {
+        const label = (it.name || it.province || it.region || ('省赛通知 ' + (i + 1)));
+        toast('省赛通知「' + label + '」必填项未填：' + miss.join('、'), 'err');
+        try {
+          const a = document.querySelector('.sm-toc a[data-toc="sec-provincial"]');
+          if (a) a.click();
+          const items = document.querySelectorAll('#geList-provincial .sm-item');
+          if (items[i]) items[i].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (e) {}
+        return false;
+      }
+    }
+    return true;
+  }
+
   async function saveStdDraft() {
     if (!geState) return false;
+    if (!validateProvincial()) return false;
     const text = serializeStd(geState.data);
     try {
       const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(geState.slug) + '/draft', { content: text });
@@ -1274,6 +1307,7 @@
 
   async function publishStd() {
     if (!geState) return;
+    if (!validateProvincial()) return;
     if (!confirm('确定把「' + (geState.data.meta.title || geState.slug) + '」发布到线上吗？发布后主站列表与子域名站点会立即生效。')) return;
     const ok = await saveStdDraft();
     if (!ok) return;
