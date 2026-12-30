@@ -16,6 +16,8 @@ import shutil
 import subprocess
 import threading
 import time
+import urllib.error
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlparse, parse_qs, quote
 
@@ -31,6 +33,16 @@ DRAFTS_DIR = os.path.join(BACKUP_DIR, 'drafts')
 SITE_BACKUPS_DIR = os.path.join(BACKUP_DIR, 'sites')
 ARCHIVE_DIR = os.path.join(BACKUP_DIR, 'archive')
 PASS_FILE = os.environ.get('EDITOR_PASS_FILE', '/run/editor-password')
+PHONE = os.environ.get('EDITOR_PHONE', '').strip()          # 绑定的登录手机号（11 位）
+SMS_SECRET_ID = os.environ.get('TENCENT_SMS_SECRET_ID', '').strip()
+SMS_SECRET_KEY = os.environ.get('TENCENT_SMS_SECRET_KEY', '').strip()
+SMS_SDK_APP_ID = os.environ.get('TENCENT_SMS_SDK_APP_ID', '').strip()
+SMS_SIGN = os.environ.get('TENCENT_SMS_SIGN', '').strip()
+SMS_TEMPLATE_ID = os.environ.get('TENCENT_SMS_TEMPLATE_ID', '').strip()
+SMS_REGION = os.environ.get('TENCENT_SMS_REGION', 'ap-guangzhou').strip() or 'ap-guangzhou'
+SMS_CODE_TTL = 300
+SMS_COOLDOWN = 60
+SMS_MAX_PER_HOUR = 6
 HOST = os.environ.get('EDITOR_HOST', '0.0.0.0')
 PORT = int(os.environ.get('EDITOR_PORT', '8791'))
 GIT_BRANCH = os.environ.get('EDITOR_GIT_BRANCH', 'main')
@@ -107,6 +119,96 @@ def valid_session(tok):
 def destroy_session(tok):
     with _lock:
         _sessions.pop(tok, None)
+
+
+# ---------------- 手机号 + 短信验证码登录 ----------------
+
+_sms_codes = {}   # phone -> {hash, exp, attempts, last, times[]}
+_sms_ip = {}      # ip -> [send timestamps]
+
+
+def norm_phone(v):
+    s = re.sub(r'[^0-9]', '', str(v or ''))
+    if len(s) == 13 and s.startswith('86'):
+        s = s[2:]
+    return s
+
+
+def sms_enabled():
+    return bool(PHONE and SMS_SECRET_ID and SMS_SECRET_KEY and SMS_SDK_APP_ID and SMS_SIGN and SMS_TEMPLATE_ID)
+
+
+def code_digest(code):
+    return hashlib.sha256((code + '|' + SMS_SECRET_KEY).encode('utf-8')).hexdigest()
+
+
+def _hmac_sha256(key, msg):
+    return hmac.new(key, msg.encode('utf-8'), hashlib.sha256).digest()
+
+
+def tencent_sms_send(phone, code):
+    """腾讯云短信 SendSms（TC3-HMAC-SHA256 签名，只用标准库）。返回 (ok, 错误说明)。"""
+    host = 'sms.tencentcloudapi.com'
+    service = 'sms'
+    ts = int(time.time())
+    date = datetime.datetime.utcfromtimestamp(ts).strftime('%Y-%m-%d')
+    payload = json.dumps({
+        'PhoneNumberSet': ['+86' + phone],
+        'SmsSdkAppId': SMS_SDK_APP_ID,
+        'SignName': SMS_SIGN,
+        'TemplateId': SMS_TEMPLATE_ID,
+        'TemplateParamSet': [code],
+    }, separators=(',', ':'), ensure_ascii=False)
+    ctype = 'application/json; charset=utf-8'
+    canonical = 'POST\n/\n\ncontent-type:%s\nhost:%s\n\ncontent-type;host\n%s' % (
+        ctype, host, hashlib.sha256(payload.encode('utf-8')).hexdigest())
+    to_sign = 'TC3-HMAC-SHA256\n%d\n%s/%s/tc3_request\n%s' % (
+        ts, date, service, hashlib.sha256(canonical.encode('utf-8')).hexdigest())
+    k_date = _hmac_sha256(('TC3' + SMS_SECRET_KEY).encode('utf-8'), date)
+    k_service = _hmac_sha256(k_date, service)
+    k_signing = _hmac_sha256(k_service, 'tc3_request')
+    signature = hmac.new(k_signing, to_sign.encode('utf-8'), hashlib.sha256).hexdigest()
+    auth = ('TC3-HMAC-SHA256 Credential=%s/%s/%s/tc3_request, SignedHeaders=content-type;host, Signature=%s'
+            % (SMS_SECRET_ID, date, service, signature))
+    req = urllib.request.Request('https://' + host, data=payload.encode('utf-8'), method='POST', headers={
+        'Authorization': auth,
+        'Content-Type': ctype,
+        'Host': host,
+        'X-TC-Action': 'SendSms',
+        'X-TC-Timestamp': str(ts),
+        'X-TC-Version': '2021-01-11',
+        'X-TC-Region': SMS_REGION,
+    })
+    try:
+        with urllib.request.urlopen(req, timeout=10) as r:
+            body = json.loads(r.read().decode('utf-8'))
+    except Exception as exc:
+        return False, str(exc)[:120]
+    resp = body.get('Response') or {}
+    if resp.get('Error'):
+        return False, str(resp['Error'].get('Message') or resp['Error'].get('Code') or 'unknown')[:120]
+    st = (resp.get('SendStatusSet') or [{}])[0]
+    if st.get('Code') != 'Ok':
+        return False, str(st.get('Message') or st.get('Code') or 'send failed')[:120]
+    return True, ''
+
+
+def verify_sms_code(phone, code):
+    if not phone or phone != PHONE or not re.fullmatch(r'\d{6}', code or ''):
+        return False
+    now = time.time()
+    with _lock:
+        rec = _sms_codes.get(phone)
+        if not rec:
+            return False
+        if now > rec['exp'] or rec['attempts'] >= 5:
+            _sms_codes.pop(phone, None)
+            return False
+        if not hmac.compare_digest(code_digest(code), rec['hash']):
+            rec['attempts'] += 1
+            return False
+        _sms_codes.pop(phone, None)
+        return True
 
 
 def now_iso():
@@ -453,6 +555,98 @@ LOGIN_HTML = r'''<!DOCTYPE html>
 </html>
 '''
 
+SMS_LOGIN_HTML = r'''<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>橙赛 · 内容编辑器登录</title>
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F5F7FA;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#14161A}
+  .box{width:min(92vw,360px);background:#fff;border:1px solid #E6E9EF;border-radius:18px;padding:30px 26px 22px;box-shadow:0 18px 50px -30px rgba(16,24,40,.35);text-align:center}
+  .mark{width:46px;height:46px;border-radius:13px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#FF8A2B,#F25A00);color:#fff;font-size:22px;font-weight:800}
+  h1{margin:0 0 4px;font-size:19px;letter-spacing:.3px}
+  .sub{margin:0 0 18px;font-size:13px;color:#667085}
+  form{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:8px}
+  input{width:100%;height:42px;border:1px solid #E6E9EF;border-radius:10px;padding:0 12px;font-size:14px;outline:none;background:#fff}
+  input:focus{border-color:#FF6B00;box-shadow:0 0 0 3px rgba(255,107,0,.15)}
+  button{height:42px;border:0;border-radius:10px;background:#FF6B00;color:#fff;font-size:14px;font-weight:700;cursor:pointer}
+  button:hover{background:#E85F00}
+  button:disabled{opacity:.55;cursor:default}
+  #send{flex:0 0 112px;font-size:13px;font-weight:600;background:#fff;color:#14161A;border:1px solid #E6E9EF}
+  #send:hover{background:#F5F7FA}
+  .err{min-height:18px;margin:10px 0 0;font-size:12.5px;color:#D92D20}
+  .ok{color:#067647}
+  .foot{margin:12px 0 0;font-size:11.5px;color:#98A1AE;line-height:1.7}
+</style>
+</head>
+<body>
+  <main class="box">
+    <div class="mark">橙</div>
+    <h1>橙赛 · 内容编辑器</h1>
+    <p class="sub">已绑定手机号登录，输入验证码进入</p>
+    <form id="f" autocomplete="on" novalidate>
+      <input id="ph" type="tel" name="phone" inputmode="numeric" maxlength="11" autocomplete="tel" placeholder="已绑定的手机号" autofocus>
+      <div class="row">
+        <input id="code" type="text" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="6 位验证码">
+        <button id="send" type="button">获取验证码</button>
+      </div>
+      <button id="btn" type="submit">进入编辑器</button>
+    </form>
+    <p class="err" id="err"></p>
+    <p class="foot">验证码 5 分钟内有效，60 秒后可重发；<br>仅限已绑定手机号登录</p>
+  </main>
+<script>
+(function () {
+  var f = document.getElementById('f'), ph = document.getElementById('ph'), code = document.getElementById('code'),
+      err = document.getElementById('err'), btn = document.getElementById('btn'), send = document.getElementById('send');
+  var timer = null;
+  function say(msg, good) { err.textContent = msg || ''; err.className = 'err' + (good ? ' ok' : ''); }
+  function post(url, body) {
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+  function countdown(sec) {
+    send.disabled = true;
+    send.textContent = sec + ' 秒后重发';
+    timer = setInterval(function () {
+      sec -= 1;
+      if (sec <= 0) { clearInterval(timer); timer = null; send.disabled = false; send.textContent = '获取验证码'; return; }
+      send.textContent = sec + ' 秒后重发';
+    }, 1000);
+  }
+  send.addEventListener('click', function () {
+    say('');
+    var p = (ph.value || '').replace(/[^0-9]/g, '');
+    if (!/^1[0-9]{10}$/.test(p)) { say('请输入 11 位手机号'); ph.focus(); return; }
+    send.disabled = true; send.textContent = '发送中…';
+    post('/api/sms/send', { phone: p }).then(function (res) {
+      if (res.ok && res.j && res.j.ok) { say('验证码已发送，请查收短信', true); countdown(60); code.focus(); return; }
+      say((res.j && res.j.error) || '发送失败，请稍后重试');
+      send.disabled = false; send.textContent = '获取验证码';
+    }).catch(function () { say('网络错误，请重试'); send.disabled = false; send.textContent = '获取验证码'; });
+  });
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    say('');
+    var p = (ph.value || '').replace(/[^0-9]/g, '');
+    if (!/^1[0-9]{10}$/.test(p)) { say('请输入 11 位手机号'); ph.focus(); return; }
+    if (!/^[0-9]{6}$/.test(code.value || '')) { say('请输入 6 位验证码'); code.focus(); return; }
+    btn.disabled = true; btn.textContent = '验证中…';
+    post('/api/login', { phone: p, code: code.value }).then(function (res) {
+      if (res.ok && res.j && res.j.ok) { location.reload(); return; }
+      say((res.j && res.j.error) || '验证码不正确');
+      btn.disabled = false; btn.textContent = '进入编辑器'; code.select();
+    }).catch(function () { say('网络错误，请重试'); btn.disabled = false; btn.textContent = '进入编辑器'; });
+  });
+})();
+</script>
+</body>
+</html>
+'''
+
 
 class Handler(BaseHTTPRequestHandler):
     server_version = 'boosbiz-editor/3.0'
@@ -518,7 +712,7 @@ class Handler(BaseHTTPRequestHandler):
 
         if not self._authed():
             if path in ('/', '/index.html', '/editor.html'):
-                return self._send(200, LOGIN_HTML, 'text/html; charset=utf-8')
+                return self._send(200, SMS_LOGIN_HTML if sms_enabled() else LOGIN_HTML, 'text/html; charset=utf-8')
             return self._json(401, {'ok': False, 'error': '未登录'})
 
         if path in ('/', '/index.html', '/editor.html'):
@@ -576,6 +770,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(413, {'ok': False, 'error': '太大'})
         raw = self.rfile.read(length) if length > 0 else b''
 
+        if path == '/api/sms/send':
+            return self._send_code(raw)
         if path == '/api/login':
             return self._login(raw)
         if path == '/api/logout':
@@ -606,6 +802,45 @@ class Handler(BaseHTTPRequestHandler):
         return self._json(404, {'ok': False, 'error': 'not found'})
 
     # ---------- 认证 ----------
+    def _send_code(self, raw):
+        if not sms_enabled():
+            return self._json(400, {'ok': False, 'error': '短信登录尚未配置'})
+        try:
+            data = json.loads(raw.decode('utf-8')) if raw else {}
+        except Exception:
+            return self._json(400, {'ok': False, 'error': '请求格式不正确'})
+        phone = norm_phone(data.get('phone'))
+        if phone != PHONE:
+            time.sleep(0.6)
+            return self._json(400, {'ok': False, 'error': '该手机号未绑定'})
+        ip = self._client_ip()
+        now = time.time()
+        with _lock:
+            rec = _sms_codes.get(phone)
+            if rec and now - rec['last'] < SMS_COOLDOWN:
+                return self._json(429, {'ok': False, 'error': '请 %d 秒后再获取' % int(SMS_COOLDOWN - (now - rec['last']))})
+            times = [t for t in (rec['times'] if rec else []) if now - t < 3600]
+            if len(times) >= SMS_MAX_PER_HOUR:
+                return self._json(429, {'ok': False, 'error': '获取次数过多，请稍后再试'})
+            ip_times = [t for t in _sms_ip.get(ip, []) if now - t < 3600]
+            if len(ip_times) >= 20:
+                return self._json(429, {'ok': False, 'error': '获取次数过多，请稍后再试'})
+        code = '%06d' % secrets.randbelow(1000000)
+        ok, err = tencent_sms_send(phone, code)
+        if not ok:
+            print('[api] sms send failed: %s' % err, flush=True)
+            return self._json(502, {'ok': False, 'error': '短信发送失败，请稍后再试'})
+        with _lock:
+            _sms_codes[phone] = {
+                'hash': code_digest(code),
+                'exp': now + SMS_CODE_TTL,
+                'attempts': 0,
+                'last': now,
+                'times': times + [now],
+            }
+            _sms_ip[ip] = ip_times + [now]
+        return self._json(200, {'ok': True, 'expiresIn': SMS_CODE_TTL})
+
     def _login(self, raw):
         ip = self._client_ip()
         with _lock:
@@ -617,9 +852,14 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(raw.decode('utf-8')) if raw else {}
         except Exception:
             return self._json(400, {'ok': False, 'error': '请求格式不正确'})
-        pw = str(data.get('password') or '')
-        real = read_password()
-        ok = bool(real) and hmac.compare_digest(pw.encode('utf-8'), real.encode('utf-8'))
+        if sms_enabled() and str(data.get('code') or '').strip():
+            ok = verify_sms_code(norm_phone(data.get('phone')), str(data.get('code') or '').strip())
+            bad = '手机号或验证码不正确'
+        else:
+            pw = str(data.get('password') or '')
+            real = read_password()
+            ok = bool(real) and hmac.compare_digest(pw.encode('utf-8'), real.encode('utf-8'))
+            bad = '密码不正确'
         if not ok:
             with _lock:
                 rec = _fails.get(ip) or [0, 0]
@@ -628,7 +868,7 @@ class Handler(BaseHTTPRequestHandler):
                     rec = [0, time.time() + LOCK_SECONDS]
                 _fails[ip] = rec
             time.sleep(0.8)
-            return self._json(401, {'ok': False, 'error': '密码不正确'})
+            return self._json(401, {'ok': False, 'error': bad})
         with _lock:
             _fails.pop(ip, None)
         tok = new_session()
