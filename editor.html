@@ -152,6 +152,16 @@
   .sm-btn.danger-solid:hover{background:#B42318; border-color:#B42318; color:#fff}
   @keyframes smCfFade{from{opacity:0}to{opacity:1}}
   @keyframes smCfPop{from{opacity:0; transform:translateY(8px) scale(.97)}to{opacity:1; transform:none}}
+  .sm-prov-block{border:1px solid #E6E9EF; border-radius:12px; padding:12px 14px; background:#fff}
+  .sm-prov-block h4{margin:0 0 10px; font-size:12.5px; font-weight:800; color:#14161A; display:flex; align-items:center; gap:7px}
+  .sm-prov-block h4::before{content:''; width:3px; height:12px; border-radius:2px; background:#FF6B00; flex:0 0 3px}
+  .sm-prov-block.time{background:#FFF8F2; border-color:#FFD9BC}
+  .sm-prov-block.time h4{font-size:13px}
+  .sm-prov-block.time h4::before{width:4px; height:14px; background:#FF5A00}
+  .sm-prov-block .sm-form-grid{gap:10px}
+  .sm-prov-link-row{display:flex; gap:8px; align-items:center}
+  .sm-prov-link-row .sm-input{flex:1; min-width:0}
+  .sm-prov-link-row .sm-btn{flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -759,13 +769,40 @@
     },
     provincial: {
       title: '省赛通知（按省份配置，可留空）', add: '添加省份通知',
-      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), province: '', name: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
-      item: (it, j) => '<div class="sm-item"><div class="sm-item-head"><span>省份 ' + (j + 1) + (it.province ? ' · ' + smEsc(it.province) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div><div class="sm-form-grid">' +
-        '<div class="sm-field"><label>省份（如 广东 / 北京 / 江苏）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province" list="smProvinceList" value="' + smEsc(it.province || '') + '" placeholder="如 广东"></div>' +
-        '<div class="sm-field"><label>通知名称（自定义，如 2027 年广东省赛通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
-        '<div class="sm-field"><label>发布日期</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="date" value="' + smEsc(it.date || '') + '" placeholder="2027-03-01"></div>' +
-        '<div class="sm-field full"><label>摘要（列表显示）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
-        '<div class="sm-field full"><label>正文（每段一行）</label><textarea class="sm-input" rows="3" data-list="provincial" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div></div></div>',
+      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), province: '', name: '', url: '', signupStart: '', signupEnd: '', contestStart: '', contestEnd: '', promoteType: 'ratio', promoteRatio: '', promoteQuota: '', awardFirst: '', awardSecond: '', awardThird: '', venue: '', host: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
+      item: (it, j) => {
+        const f = (label, key, ph, extra) => '<div class="sm-field"><label>' + label + '</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="' + key + '" value="' + smEsc(it[key] == null ? '' : it[key]) + '"' + (ph ? ' placeholder="' + ph + '"' : '') + (extra || '') + '></div>';
+        const pType = String(it.promoteType || 'ratio');
+        return '<div class="sm-item"><div class="sm-item-head"><span>省份 ' + (j + 1) + (it.province ? ' · ' + smEsc(it.province) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div>' +
+          '<div class="sm-form-grid">' +
+            '<div class="sm-field"><label>省份（如 广东 / 北京 / 江苏）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province" list="smProvinceList" value="' + smEsc(it.province || '') + '" placeholder="如 广东"></div>' +
+            '<div class="sm-field"><label>通知名称（自定义，如 2027 年广东省赛通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
+            '<div class="sm-field full"><label>省级通知链接（点击右侧「打开」可在新页面查看原文）</label><div class="sm-prov-link-row"><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="url" value="' + smEsc(it.url || '') + '" placeholder="https://..."><button type="button" class="sm-btn" data-action="prov-open" data-idx="' + j + '">打开链接</button></div><p class="sm-hint">保存后显示在子站省赛通知卡片，访客点击会在新页面打开对应通知。</p></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛时间（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
+              f('报名开始时间', 'signupStart', '如 2027-03-01') +
+              f('报名截止时间', 'signupEnd', '如 2027-03-20') +
+              f('比赛开始时间', 'contestStart', '如 2027-04-10') +
+              f('比赛结束时间', 'contestEnd', '如 2027-04-12') +
+            '</div></div></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block"><h4>晋级设置</h4><div class="sm-form-grid">' +
+              '<div class="sm-field"><label>晋级方式</label><select class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="promoteType"><option value="ratio"' + (pType !== 'quota' ? ' selected' : '') + '>按比例（%）</option><option value="quota"' + (pType === 'quota' ? ' selected' : '') + '>按固定名额（个）</option></select></div>' +
+              f('晋级比例（%）', 'promoteRatio', '如 10') +
+              f('晋级名额（个）', 'promoteQuota', '如 20') +
+            '</div><p class="sm-hint">按所选方式生效：选「按比例」取晋级比例，选「按固定名额」取晋级名额。</p></div></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block"><h4>奖项比例设置（%）</h4><div class="sm-form-grid">' +
+              f('一等奖比例（%）', 'awardFirst', '如 10') +
+              f('二等奖比例（%）', 'awardSecond', '如 20') +
+              f('三等奖比例（%）', 'awardThird', '如 30') +
+            '</div></div></div>' +
+            '<div class="sm-field full"><div class="sm-prov-block time"><h4>省赛地点（重点，直接修改后保存）</h4><div class="sm-form-grid">' +
+              '<div class="sm-field full"><label>举办地址</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="venue" value="' + smEsc(it.venue || '') + '" placeholder="如 广州市天河区 XX 路 XX 号"></div>' +
+              '<div class="sm-field full"><label>承办院校 / 单位</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="host" value="' + smEsc(it.host || '') + '" placeholder="如 华南理工大学"></div>' +
+            '</div></div></div>' +
+            f('发布日期', 'date', '2027-03-01') +
+            '<div class="sm-field full"><label>摘要（列表显示）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
+            '<div class="sm-field full"><label>正文（每段一行）</label><textarea class="sm-input" rows="3" data-list="provincial" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div>' +
+          '</div></div>';
+      },
     },
     documents: {
       title: '官方文件下载', add: '添加文件条目',
@@ -1255,10 +1292,10 @@
         }
         return;
       }
-      if (t.dataset && t.dataset.list !== undefined && t.dataset.idx !== undefined && t.type === 'checkbox') {
+      if (t.dataset && t.dataset.list !== undefined && t.dataset.idx !== undefined) {
         const list = geState.data[t.dataset.list];
         const it = Array.isArray(list) ? list[Number(t.dataset.idx)] : null;
-        if (it) { it[t.dataset.field] = t.checked; updateGeStatus(); }
+        if (it) { it[t.dataset.field] = t.type === 'checkbox' ? t.checked : t.value; updateGeStatus(); }
         return;
       }
       if (t.dataset && t.dataset.bind === 'theme.font') {
@@ -1522,6 +1559,15 @@
           }
         });
         picker.click();
+        return;
+      }
+      if (act === 'prov-open') {
+        const pi = Number(btn.dataset.idx);
+        const pit = geState && Array.isArray(geState.data.provincial) ? geState.data.provincial[pi] : null;
+        let pu = pit && pit.url ? String(pit.url).trim() : '';
+        if (!pu) { toast('请先填写省级通知链接', 'err'); return; }
+        if (!/^https?:\/\//i.test(pu)) pu = 'https://' + pu;
+        window.open(pu, '_blank', 'noopener');
         return;
       }
       if (act === 'ge-save') { await saveStdDraft(); return; }

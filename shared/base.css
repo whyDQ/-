@@ -40,3 +40,12 @@ body{background:#f7f8fa;isolation:isolate}
 .ss-prov-sum{margin:0 0 8px;color:var(--ss-ink-2);font-size:14px}
 .ss-prov-body p{margin:0 0 8px;color:var(--ss-ink-2);font-size:14px;line-height:1.8}
 .ss-prov-body p:last-child{margin-bottom:0}
+
+/* 省赛通知：时间/晋级/奖项/地点/链接 */
+.ss-prov-info{display:grid;gap:6px;margin:10px 0 12px;padding:12px 14px;border-radius:12px;background:#fafafa;border:1px solid var(--ss-line)}
+.ss-prov-row{display:flex;gap:10px;font-size:13.5px;line-height:1.7}
+.ss-prov-k{flex:0 0 64px;color:var(--ss-muted);font-weight:600}
+.ss-prov-v{color:var(--ss-ink);min-width:0;overflow-wrap:anywhere}
+.ss-prov-link{display:inline-flex;align-items:center;min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--ss-primary);color:var(--ss-primary);font-size:13px;font-weight:600;margin-top:6px;transition:background-color .2s,color .2s,border-color .2s,transform .35s var(--ss-ease)}
+.ss-prov-link:hover{background:var(--ss-primary);color:#fff}
+.ss-prov-link:active{transform:scale(.96)}
