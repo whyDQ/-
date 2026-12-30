@@ -237,17 +237,16 @@
         '<button type="button" class="sm-btn primary" data-action="hm-save">保存修改</button>';
     } else {
       actions = '<span id="hmStatus" class="sm-top-sub"></span>' +
-        '<button type="button" class="sm-btn primary" data-action="hm-add">＋ 新增' + (managerTab === 'data' ? '指标' : '攻略') + '</button>';
+        '<button type="button" class="sm-btn primary" data-action="hm-add">＋ 新增攻略</button>';
     }
     head.innerHTML =
       '<div class="sm-top">' +
-        '<div class="sm-top-title">内容管理 <span class="sm-top-sub">赛事通知 / 备赛攻略 / 行业数据</span></div>' +
+        '<div class="sm-top-title">内容管理 <span class="sm-top-sub">赛事通知 / 备赛攻略</span></div>' +
         '<div class="sm-actions">' + actions + '<button type="button" class="sm-btn" data-action="sm-logout">退出登录</button></div>' +
       '</div>' +
       '<div class="sm-tabs">' +
         '<button type="button" class="sm-tab' + (managerTab === 'sites' ? ' on' : '') + '" data-action="tab" data-tab="sites">赛事通知</button>' +
         '<button type="button" class="sm-tab' + (managerTab === 'guide' ? ' on' : '') + '" data-action="tab" data-tab="guide">备赛攻略</button>' +
-        '<button type="button" class="sm-tab' + (managerTab === 'data' ? ' on' : '') + '" data-action="tab" data-tab="data">行业数据</button>' +
       '</div>';
     updateHmStatus();
   }
@@ -290,9 +289,7 @@
     if (!body || !homeItems) return;
     if (homeEditing >= 0) { renderHomeEditor(); return; }
     const rows = homeItems.map((it, i) => ({ it, i })).filter((x) => x.it.type === managerTab);
-    let html = '<div class="sm-note">' + (managerTab === 'guide'
-      ? '备赛攻略显示在主站「备赛攻略」栏目。点一条进入编辑，改完点顶部「保存修改」立即生效。'
-      : '行业数据显示在主站「行业数据」栏目，每个指标含多期数据。点一条进入编辑，改完点顶部「保存修改」立即生效。') + '</div>';
+    let html = '<div class="sm-note">备赛攻略显示在主站「备赛攻略」栏目。点一条进入编辑，改完点顶部「保存修改」立即生效。</div>';
     const pendingN = rows.filter((x) => x.it.status !== 'published').length;
     html += '<div class="sm-status-line">共 ' + rows.length + ' 条' + (pendingN ? ' · <b style="color:#B54708">待审核 ' + pendingN + ' 条</b>（审核发布后才会出现在主站）' : '') + '</div>';
     html += rows.map(({ it, i }) =>
@@ -1198,7 +1195,7 @@
         return;
       }
       if (act === 'tab') {
-        managerTab = btn.dataset.tab || 'sites';
+        managerTab = btn.dataset.tab === 'guide' ? 'guide' : 'sites';
         homeEditing = -1;
         homeDirty = false;
         renderManager();
@@ -1232,11 +1229,7 @@
         if (!homeItems) homeItems = [];
         const stamp = Date.now().toString(36);
         const today = new Date().toISOString().slice(0, 10);
-        if (managerTab === 'data') {
-          homeItems.push({ id: 'data-' + stamp, type: 'data', title: '新指标', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], unit: '', sourceName: '', year: String(new Date().getFullYear()), source: '', cover: 'data', date: today, points: [{ label: '', value: 0, yoy: null, source: '' }] });
-        } else {
-          homeItems.push({ id: 'guide-' + stamp, type: 'guide', title: '新攻略', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], related: '', source: '', cover: 'guide', date: today });
-        }
+        homeItems.push({ id: 'guide-' + stamp, type: 'guide', title: '新攻略', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], related: '', source: '', cover: 'guide', date: today });
         homeEditing = homeItems.length - 1;
         homeDirty = true;
         renderHead();

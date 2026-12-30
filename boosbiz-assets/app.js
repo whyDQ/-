@@ -247,7 +247,7 @@ function pointInfo(p,commit=true){
 function searchPanel(){
  if(reader.open||editor?.open||$('#confirm')?.open||ui.page==='admin')return;
  quick.setAttribute('aria-label','全站搜索');
- quick.innerHTML=`<div class="quick-bar">${icon('search',23)}<input id="global-query" type="search" autocomplete="off" placeholder="搜索赛事、攻略和行业数据" aria-label="搜索赛事、攻略和行业数据" autofocus><button class="round x-bg" aria-label="关闭搜索" data-act="hide-quick">${icon('close',18)}</button></div><div id="quick-results" class="quick-body"></div>`;
+ quick.innerHTML=`<div class="quick-bar">${icon('search',23)}<input id="global-query" type="search" autocomplete="off" placeholder="搜索赛事和攻略" aria-label="搜索赛事和攻略" autofocus><button class="round x-bg" aria-label="关闭搜索" data-act="hide-quick">${icon('close',18)}</button></div><div id="quick-results" class="quick-body"></div>`;
  searchResults('');openSheet(quick);$('#global-query').focus();
 }
 function searchResults(term){
