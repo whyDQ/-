@@ -35,6 +35,7 @@ function publicItem(raw){
  }
  if(typeof raw.year==='number')i.year=String(raw.year);
  for(const k of ['tags','categories'])i[k]=Array.isArray(raw[k])?raw[k].filter(t=>typeof t==='string'):[];
+ i.events=Array.isArray(raw.events)?raw.events.filter(t=>typeof t==='string'&&safeId(t)):[];
  i.cover=typeof raw.cover==='string'&&(/^[a-z0-9-]+$/.test(raw.cover)||safeURL(raw.cover,true))?raw.cover:({event:'pass',guide:'guide',data:'data'})[i.type];
  i.heroImage=safeURL(raw.heroImage,true);
  i.source=safeURL(raw.source);

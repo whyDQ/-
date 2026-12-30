@@ -75,6 +75,16 @@
   .sel{height:40px;border:1px solid var(--line);border-radius:12px;padding:0 16px;font-size:13px;color:var(--sub);background:#fff;cursor:pointer;outline:none;transition:border-color .3s var(--ease),box-shadow .35s var(--ease),color .25s}
   .sel:hover{border-color:#d9d9de;color:var(--ink)}
   .sel:focus,.sel:focus-visible{border-color:var(--orange);color:var(--ink);outline:none;box-shadow:0 0 0 4px rgba(255,90,0,.10)}
+  .eventbox{display:flex;flex-direction:column;gap:9px}
+  .eventbox[hidden]{display:none}
+  .eventbox-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--sub)}
+  .eventbox-head small{font-size:12px;color:var(--tertiary)}
+  .events{display:flex;flex-wrap:wrap;gap:8px}
+  .evt{min-height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--sub);font-size:13px;cursor:pointer;transition:border-color .25s var(--ease),background-color .25s var(--ease),color .25s var(--ease),box-shadow .3s var(--ease),transform .35s var(--ease)}
+  .evt:hover{border-color:#d9d9de;color:var(--ink)}
+  .evt.on{background:#fff4ec;border-color:var(--orange);color:var(--orange-dark);font-weight:600;box-shadow:0 0 0 3px rgba(255,90,0,.08)}
+  .evt:active{transform:scale(.96)}
+  .evt:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(255,90,0,.14)}
   .tagbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:7px 12px;background:#fff;transition:border-color .3s var(--ease),box-shadow .35s var(--ease)}
   .tagbox:hover{border-color:#d9d9de}
   .tagbox:focus-within{border-color:var(--orange);box-shadow:0 0 0 4px rgba(255,90,0,.10)}
@@ -156,6 +166,10 @@
           <option>经验复盘</option>
         </select>
       </div>
+      <div class="eventbox" id="eventbox" hidden>
+        <div class="eventbox-head"><span>关联赛事（可选，可多选）</span><small>选中的赛事会显示在攻略文末；赛事页也会列出这篇攻略</small></div>
+        <div class="events" id="eventPick" role="group" aria-label="关联赛事"></div>
+      </div>
       <div class="tagbox" id="tagbox">
         <input class="taginput" id="tagInput" maxlength="20" placeholder="添加话题标签，回车确认（最多 8 个）">
       </div>
@@ -185,6 +199,10 @@
   var body = document.getElementById('body');
   var bodyCount = document.getElementById('bodyCount');
   var category = document.getElementById('category');
+  var eventbox = document.getElementById('eventbox');
+  var eventPick = document.getElementById('eventPick');
+  var selectedEvents = [];
+  var eventList = [];
   var tagbox = document.getElementById('tagbox');
   var tagInput = document.getElementById('tagInput');
   var publish = document.getElementById('publish');
@@ -230,6 +248,46 @@
       tagbox.insertBefore(el, tagInput);
     });
   }
+  function renderEvents() {
+    if (!eventPick) return;
+    eventPick.innerHTML = '';
+    eventList.forEach(function (ev) {
+      var on = selectedEvents.indexOf(ev.slug) >= 0;
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'evt' + (on ? ' on' : '');
+      b.textContent = ev.title;
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.addEventListener('click', function () {
+        var k = selectedEvents.indexOf(ev.slug);
+        if (k >= 0) { selectedEvents.splice(k, 1); }
+        else {
+          if (selectedEvents.length >= 5) { say('最多关联 5 场赛事'); return; }
+          selectedEvents.push(ev.slug);
+        }
+        say('');
+        renderEvents();
+      });
+      eventPick.appendChild(b);
+    });
+  }
+  function loadEvents() {
+    fetch('/sites.json', { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.json() : []; })
+      .then(function (rows) {
+        if (!Array.isArray(rows)) return;
+        eventList = rows
+          .filter(function (x) { return x && x.slug && (x.status === undefined || x.status === 'published'); })
+          .sort(function (a, b) { return (a.order == null ? 999 : a.order) - (b.order == null ? 999 : b.order); })
+          .map(function (x) { return { slug: String(x.slug), title: String(x.title || x.slug) }; });
+        if (!eventList.length) return;
+        eventbox.hidden = false;
+        renderEvents();
+      })
+      .catch(function () {});
+  }
+  loadEvents();
+
   function addTag() {
     var v = (tagInput.value || '').replace(/^#+/, '').replace(/[，,、\s]+/g, ' ').trim();
     if (!v) return;
@@ -255,7 +313,7 @@
     fetch(API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: t, body: b, category: category.value, tags: tags, image: coverData })
+      body: JSON.stringify({ title: t, body: b, category: category.value, tags: tags, events: selectedEvents, image: coverData })
     }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (res.ok && res.j && res.j.ok) {

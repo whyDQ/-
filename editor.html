@@ -70,6 +70,12 @@
   .sm-row-link{cursor:pointer; transition:border-color .15s, box-shadow .15s}
   .sm-row-link:hover{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.10)}
   .sm-hint{margin:3px 0 0; font-size:11px; color:#7A8291; line-height:1.6}
+  .sm-evts-read{font-size:12.5px; color:#475569; margin-bottom:8px; line-height:1.6}
+  .sm-evts-read b{color:#C2410C; font-weight:700}
+  .sm-evts{display:flex; flex-wrap:wrap; gap:8px}
+  .sm-evt{min-height:32px; padding:0 13px; border-radius:999px; border:1px solid #E6E9EF; background:#fff; color:#5B6472; font-size:12.5px; cursor:pointer; font-family:inherit; transition:border-color .2s, background-color .2s, color .2s, box-shadow .25s}
+  .sm-evt:hover{border-color:#FF6B00; color:#C2410C}
+  .sm-evt.on{background:#FFF1E5; border-color:#FF6B00; color:#C2410C; font-weight:700; box-shadow:0 0 0 3px rgba(255,107,0,.08)}
   .sm-hint b{color:#5B6472; font-weight:700}
   .sm-img-row{display:flex; gap:8px; align-items:center}
   .sm-img-row .sm-input{flex:1; min-width:0}
@@ -321,6 +327,24 @@
   function hmSelect(label, key, val, opts) {
     return '<div class="sm-field"><label>' + label + '</label><select class="sm-input" data-hm="' + key + '">' + opts.map((o) => '<option value="' + o[0] + '"' + (String(val) === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></div>';
   }
+  function hmEventChips(it) {
+    const sel = Array.isArray(it.events) ? it.events : [];
+    const names = sel.map((slug) => {
+      const s = smSites.find((x) => x.slug === slug);
+      return s ? (s.title || slug) : slug;
+    });
+    let h = '<div class="sm-evts-read">' + (names.length
+      ? '已关联：' + names.map((n) => '<b>' + smEsc(n) + '</b>').join('、')
+      : '未关联任何赛事') + '</div>';
+    h += '<div class="sm-evts">' + (smSites.length
+      ? smSites.map((s) => {
+          const on = sel.indexOf(s.slug) >= 0;
+          return '<button type="button" class="sm-evt' + (on ? ' on' : '') + '" data-action="hm-event" data-slug="' + smEsc(s.slug) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + smEsc(s.title || s.slug) + '</button>';
+        }).join('')
+      : '<span class="sm-hint">赛事列表加载中…</span>') + '</div>';
+    return h;
+  }
+
   function hmPointRow(j, p) {
     return '<div class="sm-item"><div class="sm-item-head"><span>第 ' + (j + 1) + ' 期</span><button type="button" class="sm-btn danger" data-action="hm-point-del" data-j="' + j + '">删除</button></div>' +
       '<div class="sm-form-grid">' +
@@ -345,9 +369,13 @@
       hmField('标签（用逗号分隔）', 'tags', (it.tags || []).join('，')) +
       '</div></div>';
     if (!isData) {
+      if (!Array.isArray(it.events)) it.events = it.related ? String(it.related).split(/[,，、\s]+/).map((x) => x.trim()).filter(Boolean) : [];
       h += '<div class="sm-card"><h3>攻略正文</h3><div class="sm-form-grid">' +
         hmArea('正文（空行分段；行首 ## 或 / 是小标题，行首 > 是引用）', 'body', it.body, 14) +
-        hmField('关联赛事编号（如 ecommerce，可留空）', 'related', it.related) +
+        '<div class="sm-field full"><label>关联赛事（只读展示，引用关系只能在编辑攻略时通过下方赛事标签设置）</label>' +
+          '<div id="hmEvents">' + hmEventChips(it) + '</div>' +
+          '<p class="sm-hint">点击赛事标签即可关联或取消；选中的赛事会显示在攻略详情页文末，对应赛事详情页文末也会列出本篇攻略。</p>' +
+        '</div>' +
         hmField('原文链接（可留空）', 'source', it.source) +
         '</div></div>';
     } else {
@@ -374,6 +402,15 @@
       toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
       return false;
     } catch (e) { toast('保存失败：网络错误', 'err'); return false; }
+  }
+
+  async function ensureSitesLoaded() {
+    if (smSites.length) return;
+    try {
+      const res = await fetch('/api/sites', { cache: 'no-store' });
+      const j = await res.json();
+      if (res.ok && j.ok) smSites = j.sites || [];
+    } catch (e) {}
   }
 
   async function loadManagerSites() {
@@ -1202,9 +1239,24 @@
         return;
       }
       if (act === 'hm-edit') {
+        await ensureSitesLoaded();
         homeEditing = Number(btn.dataset.idx);
         renderHead();
         renderHome();
+        return;
+      }
+      if (act === 'hm-event') {
+        const eit = homeItems && homeItems[homeEditing];
+        if (!eit) return;
+        if (!Array.isArray(eit.events)) eit.events = [];
+        const eslug = btn.dataset.slug || '';
+        const ek = eit.events.indexOf(eslug);
+        if (ek >= 0) eit.events.splice(ek, 1);
+        else eit.events.push(eslug);
+        eit.related = eit.events[0] || '';
+        homeDirty = true;
+        renderHomeEditor();
+        updateHmStatus();
         return;
       }
       if (act === 'hm-back') {
@@ -1226,10 +1278,11 @@
         return;
       }
       if (act === 'hm-add') {
+        await ensureSitesLoaded();
         if (!homeItems) homeItems = [];
         const stamp = Date.now().toString(36);
         const today = new Date().toISOString().slice(0, 10);
-        homeItems.push({ id: 'guide-' + stamp, type: 'guide', title: '新攻略', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], related: '', source: '', cover: 'guide', date: today });
+        homeItems.push({ id: 'guide-' + stamp, type: 'guide', title: '新攻略', status: 'published', featured: false, summary: '', body: '', headline: '', category: '', tags: [], events: [], related: '', source: '', cover: 'guide', date: today });
         homeEditing = homeItems.length - 1;
         homeDirty = true;
         renderHead();

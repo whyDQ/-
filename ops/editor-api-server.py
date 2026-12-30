@@ -1048,6 +1048,7 @@ class Handler(BaseHTTPRequestHandler):
         body = str(data.get('body') or '').strip()
         category = str(data.get('category') or '').strip()[:20]
         raw_tags = data.get('tags') or []
+        raw_events = data.get('events') or []
         image = str(data.get('image') or '')
         if len(title) < 2:
             return self._json(400, {'ok': False, 'error': '请填写标题（至少 2 个字）'}, cors)
@@ -1062,6 +1063,13 @@ class Handler(BaseHTTPRequestHandler):
                 if t and t not in tags:
                     tags.append(t)
         tags = tags[:8]
+        events = []
+        if isinstance(raw_events, list):
+            for ev in raw_events:
+                ev = str(ev).strip()
+                if re.match(r'^[a-z0-9][a-z0-9-]{0,60}$', ev) and ev not in events:
+                    events.append(ev)
+        events = events[:5]
         try:
             with open(HOME_CONTENT, 'r', encoding='utf-8') as f:
                 items = json.load(f)
@@ -1103,7 +1111,8 @@ class Handler(BaseHTTPRequestHandler):
         item = {
             'id': gid, 'type': 'guide', 'title': title, 'status': 'draft', 'featured': False,
             'summary': summary, 'body': body, 'short': '', 'headline': title, 'category': category,
-            'teamSize': '', 'mode': '', 'related': '', 'organizer': '', 'audience': '', 'unit': '',
+            'teamSize': '', 'mode': '', 'related': events[0] if events else '', 'events': events,
+            'organizer': '', 'audience': '', 'unit': '',
             'sourceName': '', 'year': '', 'tags': tags, 'categories': [], 'cover': cover,
             'heroImage': '', 'source': '', 'date': today,
         }

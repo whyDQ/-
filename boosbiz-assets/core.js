@@ -95,6 +95,7 @@ const matches=(x,q)=> {
  return q.trim().split(/\s+/).every(term=>words.includes(clean(term)));
 };
 const safeId=id=>typeof id==='string'&&/^[a-z0-9][-a-z0-9_]{0,72}$/.test(id);
+const linkedEvents=i=>{const out=[];const add=v=>{if(typeof v==='string')v.split(/[,，\s]+/).forEach(x=>{if(safeId(x)&&!out.includes(x))out.push(x)});else if(Array.isArray(v))v.forEach(add)};if(i){add(i.events);add(i.related)}return out};
 const articleHref=(i)=>'#read/'+i.id;
 function bookmark(i,cls=''){
  const on=saved.includes(i.id),label=(on?'取消收藏':'收藏')+'《'+i.title+'》';

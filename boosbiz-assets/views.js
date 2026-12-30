@@ -82,7 +82,7 @@ function articleHeading(i){
 function articleMarkup(i,draft=false){
  const shareLabel=preview?i.source?"复制标题和来源":"复制标题":"复制链接";
  const body=i.type==='event'?eventBody(i):i.type==='guide'?guideBody(i):dataBody(i,draft);
- const also=i.type==='event'?live('guide').filter(x=>x.related===i.id):i.type==='guide'?[byId(i.related)].filter(isLive):[];
+ const also=i.type==='event'?live('guide').filter(x=>linkedEvents(x).includes(i.id)):i.type==='guide'?linkedEvents(i).map(byId).filter(x=>x&&isLive(x)&&x.type==='event'):[];
  return `<div class="sheet-top">
    <button class="sheet-return" aria-label="返回" data-act="close-reader">${icon('back',17)} ${draft?'返回编辑':TYPES[i.type]}</button>
    <div>${draft?'':bookmark(i)+`<button class="round" data-act="share" aria-label="${shareLabel}" title="${shareLabel}">${icon('link',19)}</button>`}
@@ -93,7 +93,7 @@ function articleMarkup(i,draft=false){
    <div class="article-kicker"><span class="spot"></span>${esc(i.category)} ${i.type==='event'?`<i></i>${phase(i)}`:''}</div>
    <h1 id="article-title">${articleHeading(i)}</h1>
    ${body}
-   ${!draft&&also.length?`<aside class="related"><h2>${i.type==='event'?'相关攻略':'相关赛事'}</h2>${also.map(simpleRow).join('')}</aside>`:''}
+   ${!draft&&also.length?`<aside class="related"><h2>${i.type==='event'?'引用该赛事的攻略':'关联赛事'}</h2>${also.map(simpleRow).join('')}</aside>`:''}
   </article>`;
 }
 function eventBody(i){
