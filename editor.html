@@ -34,6 +34,9 @@
   .sm-row{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:13px 16px; background:#fff; border:1px solid #E6E9EF; border-radius:13px; margin-bottom:10px}
   .sm-row-link{cursor:pointer; transition:border-color .15s, box-shadow .15s}
   .sm-row-link:hover{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.10)}
+  .sm-img-row{display:flex; gap:8px; align-items:center}
+  .sm-img-row .sm-input{flex:1; min-width:0}
+  .sm-img-row .sm-btn{flex:0 0 auto; height:34px; padding:0 12px; font-size:12px; white-space:nowrap}
   .sm-example{margin-top:12px; border:1px dashed #E6E9EF; border-radius:10px; padding:10px 12px; background:#FCFCFD}
   .sm-example summary{cursor:pointer; font-size:12.5px; font-weight:700; color:#667085}
   .sm-example table{width:100%; border-collapse:collapse; margin-top:10px; font-size:12px}
@@ -378,7 +381,7 @@
       if (type === 'text') {
         inner += '<div class="sm-field full"><label>正文（每段一行，空行分段）</label><textarea class="sm-input" rows="4" data-sec="' + i + '" data-field="body">' + smEsc(sec.body || '') + '</textarea></div>';
       } else if (type === 'image') {
-        inner += '<div class="sm-field full"><label>图片地址</label><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."></div>' +
+        inner += '<div class="sm-field full"><label>图片地址（可点右侧「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-sec="' + i + '" data-field="image" value="' + smEsc(sec.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div></div>' +
           '<div class="sm-field full"><label>图片说明（可选）</label><input class="sm-input" data-sec="' + i + '" data-field="caption" value="' + smEsc(sec.caption || '') + '"></div>';
       } else {
         const items = Array.isArray(sec.items) ? sec.items : [];
@@ -390,7 +393,7 @@
                 '<div class="sm-field"><label>标题</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
                 '<div class="sm-field"><label>链接（可选，填网址或 /s/xxx/index.html）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="link" value="' + smEsc(it.link || '') + '" placeholder="https://… 或 /s/xxx/index.html"></div>' +
                 '<div class="sm-field full"><label>说明</label><textarea class="sm-input" rows="2" data-sec="' + i + '" data-j="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div>' +
-                '<div class="sm-field full"><label>图片地址（可选）</label><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="image" value="' + smEsc(it.image || '') + '"></div>' +
+                '<div class="sm-field full"><label>图片地址（可选，可点「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-sec="' + i + '" data-j="' + j + '" data-field="image" value="' + smEsc(it.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div></div>' +
               '</div></div>';
           }
           return '<div class="sm-item">' +
@@ -515,7 +518,7 @@
           '<div class="sm-field"><label>标签（用顿号或逗号分隔）</label><input class="sm-input" data-bind="meta.tags" value="' + smEsc((meta.tags || []).join('、')) + '"></div>' +
           '<div class="sm-field"><label>主视觉标题</label><input class="sm-input" data-bind="hero.title" value="' + smEsc(hero.title || '') + '"></div>' +
           '<div class="sm-field"><label>主视觉副标题</label><input class="sm-input" data-bind="hero.subtitle" value="' + smEsc(hero.subtitle || '') + '"></div>' +
-          '<div class="sm-field full"><label>主视觉图片地址（可选，发布后同时作为首页卡片封面）</label><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."></div>' +
+          '<div class="sm-field full"><label>主视觉图片（发布后同时作为首页卡片封面，可点「上传图片」直接换图）</label><div class="sm-img-row"><input class="sm-input" data-bind="hero.image" value="' + smEsc(hero.image || '') + '" placeholder="/assets/img/xxx.webp 或 https://..."><button type="button" class="sm-btn" data-action="img-upload">上传图片</button></div></div>' +
         '</div>' +
       '</div>' +
       '<div class="sm-card">' +
@@ -799,6 +802,42 @@
       }
       if (!geState) return;
 
+      if (act === 'img-upload') {
+        const row = btn.closest('.sm-img-row');
+        const input = row ? row.querySelector('input') : null;
+        if (!input) return;
+        const picker = document.createElement('input');
+        picker.type = 'file';
+        picker.accept = 'image/png,image/jpeg,image/webp';
+        picker.addEventListener('change', async () => {
+          const file = picker.files && picker.files[0];
+          if (!file) return;
+          if (file.size > 8 * 1024 * 1024) { toast('图片不能超过 8MB', 'err'); return; }
+          btn.disabled = true; btn.textContent = '上传中…';
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const fr = new FileReader();
+              fr.onload = () => resolve(fr.result);
+              fr.onerror = () => reject(new Error('读取失败'));
+              fr.readAsDataURL(file);
+            });
+            const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(geState.slug) + '/upload', { name: file.name, data: dataUrl });
+            if (res.ok && j.ok && j.url) {
+              input.value = j.url;
+              input.dispatchEvent(new Event('input', { bubbles: true }));
+              toast('图片已上传并替换，记得点「保存草稿」', 'ok');
+            } else {
+              toast('上传失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+            }
+          } catch (err) {
+            toast('上传失败：' + ((err && err.message) || '网络错误'), 'err');
+          } finally {
+            btn.disabled = false; btn.textContent = '上传图片';
+          }
+        });
+        picker.click();
+        return;
+      }
       if (act === 'ge-save') { await saveStdDraft(); return; }
       if (act === 'ge-preview') { await previewStd(); return; }
       if (act === 'ge-publish') { await publishStd(); return; }
