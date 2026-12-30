@@ -958,12 +958,14 @@ class Handler(BaseHTTPRequestHandler):
         theme = read_text(os.path.join(d, 'theme.css'))
         content = read_text(draft_file(slug)).strip() or read_text(published_file(slug))
         subsite = read_text(os.path.join(DATA_DIR, 'shared', 'subsite.js'))
+        backdrop = read_text(os.path.join(DATA_DIR, 'shared', 'backdrop.js'))
 
         def inline_script(code):
             return '<script>' + code.replace('</script', '<\\/script') + '</script>'
 
         html = re.sub(r'<link[^>]+theme\.css[^>]*>', lambda m: '<style>' + theme.replace('</style', '<\\/style') + '</style>', html, count=1)
         html = re.sub(r'<script[^>]+content\.js[^>]*>\s*</script>', lambda m: inline_script(content), html, count=1)
+        html = re.sub(r'<script[^>]+backdrop\.js[^>]*>\s*</script>', lambda m: inline_script(backdrop), html, count=1)
         html = re.sub(r'<script[^>]+subsite\.js[^>]*>\s*</script>', lambda m: inline_script(subsite), html, count=1)
         for a, b in (('"/s/', '"https://boosbiz.com/s/'), ("'/s/", "'https://boosbiz.com/s/"),
                      ('"/assets/', '"https://boosbiz.com/assets/'), ("'/assets/", "'https://boosbiz.com/assets/")):
