@@ -141,6 +141,17 @@
 
   .sm-overlay{position:static;inset:auto;overflow:visible;padding:10px 14px 60px}
   body.sm-open{overflow:auto}
+  .sm-cf-mask{position:fixed; inset:0; z-index:9999; background:rgba(16,24,40,.45); display:flex; align-items:center; justify-content:center; padding:20px; animation:smCfFade .18s ease}
+  .sm-cf{width:min(100%,400px); background:#fff; border-radius:16px; padding:22px 22px 18px; box-shadow:0 30px 70px -30px rgba(16,24,40,.5); text-align:center; animation:smCfPop .22s cubic-bezier(.19,1,.22,1)}
+  .sm-cf-ico{width:44px; height:44px; margin:0 auto 12px; border-radius:50%; background:#FEF3F2; color:#D92D20; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:800}
+  .sm-cf-title{font-size:16px; font-weight:800; color:#14161A; margin-bottom:8px}
+  .sm-cf-msg{font-size:13.5px; color:#475467; line-height:1.7; word-break:break-word}
+  .sm-cf-actions{display:flex; gap:10px; justify-content:center; margin-top:20px}
+  .sm-cf-actions .sm-btn{min-width:96px; height:38px; font-size:13px}
+  .sm-btn.danger-solid{background:#D92D20; border-color:#D92D20; color:#fff}
+  .sm-btn.danger-solid:hover{background:#B42318; border-color:#B42318; color:#fff}
+  @keyframes smCfFade{from{opacity:0}to{opacity:1}}
+  @keyframes smCfPop{from{opacity:0; transform:translateY(8px) scale(.97)}to{opacity:1; transform:none}}
 </style>
 </head>
 <body>
@@ -156,6 +167,42 @@
     t.textContent = msg;
     toastWrap.appendChild(t);
     setTimeout(function () { t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 300); }, 3000);
+  }
+  function smConfirm(message) {
+    return new Promise(function (resolve) {
+      var old = document.getElementById('smCfMask');
+      if (old) old.remove();
+      var mask = document.createElement('div');
+      mask.id = 'smCfMask';
+      mask.className = 'sm-cf-mask';
+      mask.innerHTML = '<div class="sm-cf" role="alertdialog" aria-modal="true" aria-labelledby="smCfTitle">' +
+        '<div class="sm-cf-ico" aria-hidden="true">!</div>' +
+        '<div class="sm-cf-title" id="smCfTitle">删除确认</div>' +
+        '<div class="sm-cf-msg"></div>' +
+        '<div class="sm-cf-actions">' +
+          '<button type="button" class="sm-btn" data-cf="cancel">取消</button>' +
+          '<button type="button" class="sm-btn danger-solid" data-cf="ok">确定</button>' +
+        '</div></div>';
+      mask.querySelector('.sm-cf-msg').textContent = message;
+      document.body.appendChild(mask);
+      var done = false;
+      function close(v) {
+        if (done) return;
+        done = true;
+        document.removeEventListener('keydown', onKey);
+        mask.remove();
+        resolve(v);
+      }
+      function onKey(e) {
+        if (e.key === 'Escape') { e.preventDefault(); close(false); }
+        else if (e.key === 'Enter') { e.preventDefault(); close(true); }
+      }
+      mask.querySelector('[data-cf="cancel"]').addEventListener('click', function () { close(false); });
+      mask.querySelector('[data-cf="ok"]').addEventListener('click', function () { close(true); });
+      mask.addEventListener('click', function (e) { if (e.target === mask) close(false); });
+      document.addEventListener('keydown', onKey);
+      mask.querySelector('[data-cf="ok"]').focus();
+    });
   }
   async function postJSON(url, body) {
     const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
@@ -412,13 +459,13 @@
     }
   }
 
-  async function saveHome() {
+  async function saveHome(quiet) {
     if (!homeItems) return;
     try {
       const res = await fetch('/api/home-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: homeItems }) });
       const j = await res.json().catch(() => ({}));
       if (res.status === 401) { toast('登录已过期，请刷新页面重新登录', 'err'); setTimeout(() => location.reload(), 1500); return; }
-      if (res.ok && j.ok) { homeDirty = false; updateHmStatus(); toast('已保存' + describeGit(j.git), 'ok'); return true; }
+      if (res.ok && j.ok) { homeDirty = false; updateHmStatus(); if (!quiet) toast('已保存' + describeGit(j.git), 'ok'); return true; }
       toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
       return false;
     } catch (e) { toast('保存失败：网络错误', 'err'); return false; }
@@ -1353,9 +1400,18 @@
         const di = Number(btn.dataset.idx);
         const dit = homeItems && homeItems[di];
         if (!dit) return;
-        if (!confirm('确定删除「' + (dit.title || dit.id) + '」吗？删除后需点「保存修改」才会生效。')) return;
+        const ok = await smConfirm('确定删除"' + (dit.title || dit.id) + '"吗？');
+        if (!ok) return;
+        const wasDirty = homeDirty;
         homeItems.splice(di, 1);
         homeDirty = true;
+        const saved = await saveHome(true);
+        if (saved) {
+          toast('已删除', 'ok');
+        } else {
+          homeItems.splice(di, 0, dit);
+          homeDirty = wasDirty;
+        }
         renderHome();
         updateHmStatus();
         return;
@@ -1373,7 +1429,10 @@
       if (act === 'hm-point-del') {
         const pit2 = homeItems && homeItems[homeEditing];
         if (!pit2 || !Array.isArray(pit2.points)) return;
-        pit2.points.splice(Number(btn.dataset.j), 1);
+        const pj = Number(btn.dataset.j);
+        const ok = await smConfirm('确定删除"第 ' + (pj + 1) + ' 期"吗？');
+        if (!ok) return;
+        pit2.points.splice(pj, 1);
         homeDirty = true;
         renderHomeEditor();
         updateHmStatus();
@@ -1386,7 +1445,8 @@
       if (act === 'sm-publish') { await publishFromList(slug); return; }
       if (act === 'sm-archive') {
         const s = smSites.find((x) => x.slug === slug);
-        if (!confirm('确定归档删除子站「' + ((s && s.title) || slug) + '」吗？\n归档后会从首页移除并停止访问，旧文件会保留在服务器备份区。')) return;
+        const ok = await smConfirm('确定删除"' + ((s && s.title) || slug) + '"吗？');
+        if (!ok) return;
         btn.disabled = true;
         try {
           const { res, j } = await postJSON('/api/sites/' + encodeURIComponent(slug) + '/archive', {});
@@ -1460,7 +1520,10 @@
         if (act === 'list-add') {
           geState.data[listName].push(def.blank());
         } else {
-          if (listName === 'notices' && !confirm('确定删除这条通知吗？')) return;
+          const lit = geState.data[listName][i] || {};
+          const lname = lit.title || (def.title + ' ' + (i + 1));
+          const ok = await smConfirm('确定删除"' + lname + '"吗？');
+          if (!ok) return;
           geState.data[listName].splice(i, 1);
         }
         renderListInto(listName);
@@ -1492,7 +1555,9 @@
         return;
       }
       if (act === 'sec-del') {
-        if (!confirm('确定删除这个区块吗？')) return;
+        const ssec = geState.data.sections[i] || {};
+        const ok = await smConfirm('确定删除"' + (ssec.title || ('区块 ' + (i + 1))) + '"吗？');
+        if (!ok) return;
         geState.data.sections.splice(i, 1);
         renderStdSections();
         updateGeStatus();
@@ -1511,6 +1576,10 @@
         const sec = geState.data.sections[i];
         const j = Number(btn.dataset.j);
         if (!sec || !Array.isArray(sec.items)) return;
+        const iit = sec.items[j] || {};
+        const iname = iit.title || ((sec.type === 'cards' ? '卡片 ' : '要点 ') + (j + 1));
+        const ok = await smConfirm('确定删除"' + iname + '"吗？');
+        if (!ok) return;
         sec.items.splice(j, 1);
         renderStdSections();
         updateGeStatus();
