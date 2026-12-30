@@ -666,6 +666,7 @@
       links.forEach((a) => a.classList.toggle('on', a.dataset.toc === id));
       window.__tocActive = id;
       window.scrollTo(0, 0);
+      scrollPreviewTo(id);
     }
     aside.addEventListener('click', (e) => {
       const a = e.target.closest('a[data-toc]');
@@ -773,12 +774,37 @@
       });
   }
 
+  function scrollPreviewTo(toc) {
+    const fr = document.getElementById('pvFrame');
+    if (!fr) return;
+    let d = null;
+    try { d = fr.contentDocument; } catch (e) { return; }
+    if (!d || !d.body) return;
+    try {
+      const de = d.documentElement;
+      de.style.scrollBehavior = 'auto';
+      const map = { 'sec-schedule': '#schedule', 'sec-rules': '#rules', 'sec-awards': '#awards', 'sec-notices': '#notices', 'sec-docs': '#documents', 'sec-reg': '#registration' };
+      let el = null;
+      if (toc === 'sec-content') {
+        const secs = d.querySelectorAll('.ss-section');
+        const idx = (typeof window.__editSec === 'number' && window.__editSec >= 0) ? window.__editSec : 0;
+        el = secs[idx] || secs[0] || null;
+      } else if (toc === 'sec-footer') {
+        el = d.querySelector('.ss-footer');
+      } else if (map[toc]) {
+        el = d.querySelector(map[toc]);
+      }
+      if (el) el.scrollIntoView({ block: 'start' }); else de.scrollTop = 0;
+    } catch (e) {}
+  }
+
   function updatePreview() {
     const fr = document.getElementById('pvFrame');
     const s = document.getElementById('pvState');
     if (!fr || !previewBase || !geState) return;
     const content = serializeStd(geState.data);
     const html = previewBase.replace(/<script>[\s\S]*?window\.SITE_CONTENT[\s\S]*?<\/script>/, () => '<script>' + content.replace(/<\/script/gi, '<\\/script') + '<\/script>');
+    fr.onload = () => scrollPreviewTo(window.__tocActive || 'sec-basic');
     fr.srcdoc = html;
     if (s) s.textContent = '已同步 ' + new Date().toLocaleTimeString('zh-CN', { hour12: false });
   }
@@ -873,6 +899,7 @@
       if (!geState) return;
       const t = e.target;
       if (!t || !t.dataset) return;
+      if (t.dataset.sec !== undefined) window.__editSec = Number(t.dataset.sec);
       if (t.dataset.bind) {
         if (t.dataset.bind === 'meta.tags') {
           geState.data.meta.tags = String(t.value || '').split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
