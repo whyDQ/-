@@ -34,9 +34,11 @@
   .sm-main{min-width:0}
   .sm-toc{position:sticky; top:86px; background:#fff; border:1px solid #E6E9EF; border-radius:14px; padding:10px 8px; max-height:calc(100vh - 102px); overflow:auto}
   .sm-toc-title{font-size:11px; letter-spacing:.06em; color:#98A1AE; font-weight:700; padding:2px 8px 8px}
-  .sm-toc a{display:block; padding:7px 9px; border-radius:8px; color:#4B5563; font-size:12.5px; line-height:1.35; text-decoration:none; margin-bottom:2px}
+  .sm-toc a{display:flex; align-items:center; gap:8px; padding:9px 10px; border-radius:9px; color:#4B5563; font-size:13px; line-height:1.35; text-decoration:none; margin-bottom:3px; border-left:3px solid transparent}
+  .sm-toc a b{font-size:10.5px; font-weight:700; color:#B6BCC6; font-variant-numeric:tabular-nums}
   .sm-toc a:hover{background:#F5F7FA; color:#14161A}
-  .sm-toc a.on{background:#FFF1E5; color:#C2410C; font-weight:700}
+  .sm-toc a.on{background:#FFF1E5; color:#C2410C; font-weight:700; border-left-color:#FF6B00}
+  .sm-toc a.on b{color:#FF6B00}
   .sm-card{scroll-margin-top:92px}
   @media (max-width:900px){
     .sm-layout{grid-template-columns:1fr}
@@ -633,24 +635,27 @@
     const note = smWrap.querySelector(':scope > .sm-note');
     if (note) main.appendChild(note);
     const items = STD_TOC.slice(0, cards.length);
-    aside.innerHTML = '<div class="sm-toc-title">目录</div>' +
-      items.map((t) => '<a href="#' + t[0] + '" data-toc="' + t[0] + '">' + t[1] + '</a>').join('');
+    aside.innerHTML = '<div class="sm-toc-title">编辑目录</div>' +
+      items.map((t, i) => '<a href="#' + t[0] + '" data-toc="' + t[0] + '"><b>' + String(i + 1).padStart(2, '0') + '</b>' + t[1] + '</a>').join('');
     layout.appendChild(aside);
     layout.appendChild(main);
     smWrap.appendChild(layout);
-    if (window.__tocScroll) window.removeEventListener('scroll', window.__tocScroll);
-    const links = Array.from(aside.querySelectorAll('a'));
-    window.__tocScroll = () => {
-      let cur = items[0][0];
-      for (const t of items) {
-        const el = document.getElementById(t[0]);
-        if (!el) continue;
-        if (el.getBoundingClientRect().top <= 170) cur = t[0];
-      }
-      links.forEach((a) => a.classList.toggle('on', a.dataset.toc === cur));
-    };
-    window.addEventListener('scroll', window.__tocScroll, { passive: true });
-    window.__tocScroll();
+
+    const links = Array.from(aside.querySelectorAll('a[data-toc]'));
+    function show(id) {
+      cards.forEach((c) => { c.hidden = (c.id !== id); });
+      links.forEach((a) => a.classList.toggle('on', a.dataset.toc === id));
+      window.__tocActive = id;
+      window.scrollTo(0, 0);
+    }
+    aside.addEventListener('click', (e) => {
+      const a = e.target.closest('a[data-toc]');
+      if (!a) return;
+      e.preventDefault();
+      show(a.dataset.toc);
+    });
+    const first = items.some((t) => t[0] === window.__tocActive) ? window.__tocActive : items[0][0];
+    show(first);
   }
 
   async function saveStdDraft() {
