@@ -12,14 +12,35 @@
   <link rel="stylesheet" href="./boosbiz-assets/style.css">
 </head>
 <body>
+  <div id="site-backdrop" aria-hidden="true" inert></div>
   <a href="#content" class="skip">跳到正文</a>
   <header class="mast" id="mast"></header>
   <main id="content" tabindex="-1"></main>
-  <footer id="footer" class="container"></footer>
+  <footer id="footer">
+    <svg id="footer-edge" aria-hidden="true" focusable="false" viewBox="0 64 1600 258" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="boos-trim">
+          <stop stop-color="#ff8627"/><stop offset=".25" stop-color="#ff6006"/><stop offset=".54" stop-color="#f64c00"/>
+          <stop offset=".83" stop-color="#ff7a16"/><stop offset="1" stop-color="#ff5900"/>
+        </linearGradient>
+        <linearGradient id="boos-fold" x2="0" y2="1">
+          <stop stop-color="#fff"/><stop offset=".66" stop-color="#eff1f6"/><stop offset="1" stop-color="#fff"/>
+        </linearGradient>
+      </defs>
+      <path fill="url(#boos-fold)" d="M0 100C240 294 616 238 835 272S1330 273 1600 69V332H0Z"/>
+      <path fill="none" stroke="#fff" stroke-width="3" d="M0 100C240 294 616 238 835 272S1330 273 1600 69"/>
+      <path id="orange-line" fill="url(#boos-trim)" d="M0 99C239 297 590 235 857 276S1373 252 1600 99V133C1312 309 1107 324 853 288S230 299 0 130Z"/>
+      <path fill="#fff" d="M0 150C307 346 565 228 892 296S1438 258 1600 165V332H0Z"/>
+    </svg>
+    <div class="footer-paper">
+      <div id="footer-info" class="container"></div>
+    </div>
+  </footer>
   <dialog id="reader" class="sheet" aria-labelledby="article-title"></dialog>
   <dialog id="quick" class="sheet" aria-label="搜索"></dialog>
   <div id="notice" role="status" aria-live="polite"></div>
   <noscript>请开启 JavaScript 查看帛盛商赛的赛事通知和备赛攻略。</noscript>
+  <script src="./boosbiz-assets/backdrop.js"></script>
   <script src="./boosbiz-assets/config.js"></script>
   <script src="./boosbiz-assets/core.js"></script>
   <script src="./boosbiz-assets/feed.js"></script>

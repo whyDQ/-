@@ -14,7 +14,7 @@ function frame(){
  </div></div>`;
  setCount();
  $('#footer').hidden=ui.page==='admin';
- $('#footer').innerHTML=`<div class="foot-primary">${logo()}<div class="footlinks">${headerLinks()}${preview?'<a href="#admin">内容管理</a>':''}</div>
+ $('#footer-info').innerHTML=`<div class="foot-primary">${logo()}<div class="footlinks">${headerLinks()}${preview?'<a href="#admin">内容管理</a>':''}</div>
  <button class="round back-top" data-act="top" title="回到顶部" aria-label="回到顶部">${icon('top')}</button></div>
  <div class="foot-secondary"><span>© ${chinaDay().slice(0,4)} 帛盛商赛 <b>BOOSBIZ</b></span><span>本站提供赛事资讯，报名安排请以主办方通知为准。</span></div>`;
 }
