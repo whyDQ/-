@@ -4,7 +4,7 @@ const ui = {
  events:{category:'全部',status:'all',mode:'all',q:'',order:'recommended',view:'grid',month:''},
  guides:{category:'全部',q:''}, data:{category:'全部',q:''}, saved:{category:'全部',q:''}
 };
-const headerLinks=()=>['home','events','guides','data','about'].map(k=>`<a href="#${k}" ${ui.page===k?'aria-current="page"':''}>${LABELS[k]}</a>`).join('')+`<a class="nav-write" href="/guide-editor.html">写攻略</a>`;
+const headerLinks=()=>['home','events','guides','data','about'].map(k=>`<a href="#${k}" ${ui.page===k?'aria-current="page"':''}>${LABELS[k]}</a>`).join('');
 function frame(){
  $('#mast').innerHTML=ui.page==='admin'?studioHeader():`<div class="container topbar">${logo()}<nav aria-label="主导航">${headerLinks()}</nav>
  <div class="tools">
@@ -149,7 +149,7 @@ function library(k){
  const calToggle=choice('events.view',[['grid',icon('grid',17)+'<span>卡片</span>'],['calendar',icon('calendar',18)+'<span>日历</span>']],ui.events.view,'view-switch');
  const filters=categories(k,list,ui[k].category);
  return `<section class="container library ${k}-lib">
-  ${pageTitle(LABELS[k],filtered(k).length,toolSearch(k,{events:'搜索赛事、主办方',guides:'搜索攻略',data:'搜索行业或指标',saved:'搜索收藏'}[k]),k==='events'?calToggle:'')}
+  ${pageTitle(LABELS[k],filtered(k).length,toolSearch(k,{events:'搜索赛事、主办方',guides:'搜索攻略',data:'搜索行业或指标',saved:'搜索收藏'}[k]),k==='events'?calToggle:(k==='guides'?`<a class="pill dark" href="/guide-editor.html">写攻略</a>`:''))}
   ${k==='data'&&list.length?`<div id="chart-area">${overview(list)}</div><div class="section-top"><h2>数据目录</h2></div>`:''}
   <div class="filter-bar">${filters}
    ${k==='events'?`<div class="filter-options">
