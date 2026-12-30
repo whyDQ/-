@@ -97,6 +97,9 @@ function articleMarkup(i,draft=false){
   </article>`;
 }
 function eventBody(i){
+ const prov=Array.isArray(i.provincial)?i.provincial:[];
+ const provBase=new URL('/s/'+encodeURIComponent(i.id)+'/',safeURL(cfg.portalBase)||location.origin).href;
+ const provHtml=prov.length?`<div class="prov-box"><h2>省赛通知</h2><p class="prov-tip">选择你所在的省份，查看该省省赛通知：</p><div class="prov-list">${prov.map(p=>`<a class="prov-btn" href="${esc(provBase+'#prov-'+encodeURIComponent(p.province))}">${esc(p.name||(p.province+'省赛通知'))}</a>`).join('')}</div></div>`:'';
  const facts=[['截止时间',fmt(i.deadline)],['组队人数',i.teamSize],['参赛形式',i.mode],['参赛费用',i.fee===0?'免费':Number(i.fee)>0?'¥ '+num(i.fee):'见原文']];
  const rows=String(i.body||'').trim().split(/\n+/).map(s=>s.split(/[|｜]/).map(t=>t.trim())).filter(([title])=>title);
  const start=rows.filter(([,date])=>date==='即日起');
@@ -107,6 +110,7 @@ function eventBody(i){
   <div class="article-actions">${ext(i.source,'查看通知原文','pill primary')}
   ${i.deadline&&daysLeft(i.deadline)>=0?`<button class="pill outline" data-ics="${i.id}">${icon('addDate',18)}加入日历</button>`:''}</div>
   <p class="small-print">本站仅提供赛事资讯。具体时间、报名方式与参赛要求以主办方通知为准。</p>
+  ${provHtml}
   <h2>赛事介绍</h2><p>${esc(i.summary)}</p>
   ${i.audience?`<p><b>参赛对象</b>　${esc(i.audience)}</p>`:''}
   ${i.tags?.length?`<p><b>赛事关键词</b>　${esc(i.tags.join(' · '))}</p>`:''}

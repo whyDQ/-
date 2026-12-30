@@ -45,6 +45,7 @@ function publicItem(raw){
   i.order=Number.isFinite(raw.order)?raw.order:99;
   i.homeRank=Number.isFinite(raw.homeRank)?raw.homeRank:99;
   i.fee=Number.isFinite(raw.fee)&&raw.fee>=0?raw.fee:null;
+  i.provincial=Array.isArray(raw.provincial)?raw.provincial.filter(p=>p&&typeof p==='object'&&typeof p.province==='string'&&p.province.trim()).map(p=>({province:p.province.trim(),name:typeof p.name==='string'?p.name.trim():''})).slice(0,40):[];
  }
  if(i.type==='data'){
   if(!Array.isArray(raw.points)||!raw.points.length||raw.points.length>500)return null;

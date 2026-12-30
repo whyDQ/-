@@ -36,6 +36,19 @@ body{background:#f7f8fa;isolation:isolate}
 .ss-footer p{margin:0 0 8px}
 .ss-footer a{color:var(--ss-primary);font-weight:700}
 @media(max-width:740px){.ss-footer #footer-edge{height:clamp(64px,17vw,96px)}}
+
+/* 省赛通知区块 */
+.ss-prov-tip{margin:-8px 0 16px;color:var(--ss-muted);font-size:13px}
+.ss-provs{display:grid;gap:14px}
+.ss-prov{background:#fff;border:1px solid var(--ss-line);border-radius:16px;padding:18px 20px;scroll-margin-top:96px;transition:box-shadow .3s var(--ss-ease),border-color .3s var(--ss-ease)}
+.ss-prov.ss-prov-hit{border-color:var(--ss-primary);box-shadow:0 0 0 4px color-mix(in srgb,var(--ss-primary) 14%,transparent)}
+.ss-prov-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.ss-prov-tag{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:999px;background:color-mix(in srgb,var(--ss-primary) 12%,#fff);color:var(--ss-primary);font-size:12px;font-weight:700}
+.ss-prov-name{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.ss-prov-head time{margin-left:auto;font-size:12px;color:var(--ss-muted)}
+.ss-prov-sum{margin:0 0 8px;color:var(--ss-ink-2);font-size:14px}
+.ss-prov-body p{margin:0 0 8px;color:var(--ss-ink-2);font-size:14px;line-height:1.8}
+.ss-prov-body p:last-child{margin-bottom:0}
 </style>
   <link rel="stylesheet" href="/s/math-modeling/theme.css?v=1">
 </head>

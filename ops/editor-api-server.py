@@ -1364,6 +1364,17 @@ class Handler(BaseHTTPRequestHandler):
                         site['tags'] = [str(t)[:30] for t in meta.get('tags', []) if str(t).strip()][:8]
                     if isinstance(meta.get('categories'), list) and meta.get('categories'):
                         site['categories'] = [str(c)[:20] for c in meta.get('categories', []) if str(c).strip()][:8]
+                    prov = obj.get('provincial')
+                    prov_out = []
+                    if isinstance(prov, list):
+                        for pv_item in prov:
+                            if not isinstance(pv_item, dict):
+                                continue
+                            pv_name = str(pv_item.get('province') or '').strip()[:20]
+                            if not pv_name:
+                                continue
+                            prov_out.append({'province': pv_name, 'name': str(pv_item.get('name') or '').strip()[:60]})
+                    site['provincial'] = prov_out[:40]
                     site['subdomain'] = slug + '.boosbiz.com'
             site['status'] = 'published'
             site['updatedAt'] = now_iso()

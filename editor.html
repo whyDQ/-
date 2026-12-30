@@ -623,12 +623,14 @@
     d.awards = Array.isArray(d.awards) ? d.awards : [];
     d.documents = Array.isArray(d.documents) ? d.documents : [];
     d.notices = Array.isArray(d.notices) ? d.notices : [];
+    d.provincial = Array.isArray(d.provincial) ? d.provincial : [];
     d.registration = d.registration || { note: '', method: '', officialUrl: '' };
     if (typeof d.meta.tags === 'string') d.meta.tags = d.meta.tags.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
     if (!Array.isArray(d.meta.tags)) d.meta.tags = [];
     if (typeof d.meta.categories === 'string') d.meta.categories = d.meta.categories.split(/[,，、]/).map((x) => x.trim()).filter(Boolean);
     if (!Array.isArray(d.meta.categories)) d.meta.categories = [];
     d.notices.forEach((n) => { if (!n.id) n.id = 'n-' + Math.random().toString(36).slice(2, 8); });
+    d.provincial.forEach((pv) => { if (!pv.id) pv.id = 'p-' + Math.random().toString(36).slice(2, 8); });
     d.sections.forEach((sec) => {
       if (!sec.id) sec.id = 'sec-' + Math.random().toString(36).slice(2, 8);
       if (sec.type === 'cards' && Array.isArray(sec.items)) {
@@ -721,6 +723,7 @@
     }).join('');
   }
 
+  const PROVINCES = ['北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','上海','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆','香港','澳门','台湾'];
   const LIST_DEFS = {
     schedule: {
       title: '赛程安排', add: '添加阶段',
@@ -745,7 +748,7 @@
         '<div class="sm-field full"><label>奖励内容</label><textarea class="sm-input" rows="2" data-list="awards" data-idx="' + j + '" data-field="desc">' + smEsc(it.desc || '') + '</textarea></div></div></div>',
     },
     notices: {
-      title: '官方通知', add: '发布新通知',
+      title: '全国赛通知（全国统一通知正文）', add: '发布新通知',
       blank: () => ({ id: 'n-' + Math.random().toString(36).slice(2, 8), title: '', date: new Date().toISOString().slice(0, 10), pinned: false, summary: '', body: '' }),
       item: (it, j) => '<div class="sm-item"><div class="sm-item-head"><span>通知 ' + (j + 1) + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="notices" data-idx="' + j + '">删除</button></div><div class="sm-form-grid">' +
         '<div class="sm-field"><label>标题</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="title" value="' + smEsc(it.title || '') + '"></div>' +
@@ -753,6 +756,16 @@
         '<div class="sm-field full"><label><input type="checkbox" data-list="notices" data-idx="' + j + '" data-field="pinned"' + (it.pinned ? ' checked' : '') + '> 置顶显示</label></div>' +
         '<div class="sm-field full"><label>摘要（列表显示）</label><input class="sm-input" data-list="notices" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
         '<div class="sm-field full"><label>正文（每段一行）</label><textarea class="sm-input" rows="3" data-list="notices" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div></div></div>',
+    },
+    provincial: {
+      title: '省赛通知（按省份配置，可留空）', add: '添加省份通知',
+      blank: () => ({ id: 'p-' + Math.random().toString(36).slice(2, 8), province: '', name: '', date: new Date().toISOString().slice(0, 10), summary: '', body: '' }),
+      item: (it, j) => '<div class="sm-item"><div class="sm-item-head"><span>省份 ' + (j + 1) + (it.province ? ' · ' + smEsc(it.province) : '') + '</span><button type="button" class="sm-btn danger" data-action="list-del" data-list="provincial" data-idx="' + j + '">删除</button></div><div class="sm-form-grid">' +
+        '<div class="sm-field"><label>省份（如 广东 / 北京 / 江苏）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="province" list="smProvinceList" value="' + smEsc(it.province || '') + '" placeholder="如 广东"></div>' +
+        '<div class="sm-field"><label>通知名称（自定义，如 2027 年广东省赛通知）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="name" value="' + smEsc(it.name || '') + '" placeholder="如 广东省赛通知"></div>' +
+        '<div class="sm-field"><label>发布日期</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="date" value="' + smEsc(it.date || '') + '" placeholder="2027-03-01"></div>' +
+        '<div class="sm-field full"><label>摘要（列表显示）</label><input class="sm-input" data-list="provincial" data-idx="' + j + '" data-field="summary" value="' + smEsc(it.summary || '') + '"></div>' +
+        '<div class="sm-field full"><label>正文（每段一行）</label><textarea class="sm-input" rows="3" data-list="provincial" data-idx="' + j + '" data-field="body">' + smEsc(it.body || '') + '</textarea></div></div></div>',
     },
     documents: {
       title: '官方文件下载', add: '添加文件条目',
@@ -768,7 +781,10 @@
   };
   function listCardHTML(listName) {
     const def = LIST_DEFS[listName];
-    return '<div class="sm-card"><h3>' + def.title + '</h3><div id="geList-' + listName + '"></div><div class="sm-add-row">' +
+    const note = listName === 'provincial'
+      ? '<p class="sm-hint" style="margin:0 0 10px">全国赛通知在上方「全国赛通知」里编辑；这里按省份分别维护省赛通知，可自定义通知名称与内容。没有省赛的比赛留空即可，前台不会显示省赛入口。</p><datalist id="smProvinceList">' + PROVINCES.map((pv) => '<option value="' + pv + '">').join('') + '</datalist>'
+      : '';
+    return '<div class="sm-card"><h3>' + def.title + '</h3>' + note + '<div id="geList-' + listName + '"></div><div class="sm-add-row">' +
       '<button type="button" class="sm-btn" data-action="list-add" data-list="' + listName + '">＋ ' + def.add + '</button>' +
       (listName === 'documents' ? '<label class="sm-btn primary" style="display:inline-flex;align-items:center;cursor:pointer">上传文件（≤8MB）<input type="file" id="geDocFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip,.rar,.txt,.csv,.jpg,.jpeg,.png,.webp" style="display:none"></label>' : '') +
       '</div></div>';
@@ -862,7 +878,7 @@
         '<p class="sm-type-hint">点一下上面的类型，就会加到「内容区块」最下面。</p>' +
       '</div>' +
       listCardHTML('schedule') + listCardHTML('rules') + listCardHTML('awards') +
-      listCardHTML('notices') + listCardHTML('documents') +
+      listCardHTML('notices') + listCardHTML('provincial') + listCardHTML('documents') +
       '<div class="sm-card">' +
         '<h3>报名说明（本站不设在线报名通道，仅展示说明）</h3>' +
         '<div class="sm-form-grid">' +
@@ -897,7 +913,8 @@
     ['sec-schedule', '赛程安排'],
     ['sec-rules', '参赛规则'],
     ['sec-awards', '奖项设置'],
-    ['sec-notices', '通知公告'],
+    ['sec-notices', '全国赛通知'],
+    ['sec-provincial', '省赛通知'],
     ['sec-docs', '官方文件'],
     ['sec-reg', '报名说明'],
     ['sec-footer', '页脚与高级'],
@@ -1521,7 +1538,7 @@
           geState.data[listName].push(def.blank());
         } else {
           const lit = geState.data[listName][i] || {};
-          const lname = lit.title || (def.title + ' ' + (i + 1));
+          const lname = lit.title || lit.name || ((listName === 'provincial' && lit.province) ? (lit.province + '省赛通知') : (def.title + ' ' + (i + 1)));
           const ok = await smConfirm('确定删除"' + lname + '"吗？');
           if (!ok) return;
           geState.data[listName].splice(i, 1);
