@@ -726,6 +726,10 @@ class Handler(BaseHTTPRequestHandler):
         if path == '/api/sites':
             return self._list_sites()
 
+        m = re.match(r'^/api/sites/([a-z0-9-]+)/preview$', path)
+        if m:
+            return self._preview_site(m.group(1))
+
         m = re.match(r'^/api/sites/([a-z0-9-]+)/content$', path)
         if m:
             return self._get_site_content(m.group(1), query)
@@ -919,6 +923,33 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('Cache-Control', 'no-store' if ext in ('.html', '.js', '.css') else 'public, max-age=3600')
         self.end_headers()
         self.wfile.write(data)
+
+    def _preview_site(self, slug):
+        """返回自包含的预览页：草稿内容 + 内联样式与脚本，仅登录后可看。"""
+        site = find_site(load_sites(), slug)
+        if not site:
+            return self._send(404, '赛事不存在', 'text/plain; charset=utf-8')
+        d = site_dir(slug)
+        html = read_text(os.path.join(d, 'index.html'))
+        if not html:
+            return self._send(404, '子站页面不存在', 'text/plain; charset=utf-8')
+        theme = read_text(os.path.join(d, 'theme.css'))
+        content = read_text(draft_file(slug)).strip() or read_text(published_file(slug))
+        subsite = read_text(os.path.join(DATA_DIR, 'shared', 'subsite.js'))
+
+        def inline_script(code):
+            return '<script>' + code.replace('</script', '<\\/script') + '</script>'
+
+        html = re.sub(r'<link[^>]+theme\.css[^>]*>', lambda m: '<style>' + theme.replace('</style', '<\\/style') + '</style>', html, count=1)
+        html = re.sub(r'<script[^>]+content\.js[^>]*>\s*</script>', lambda m: inline_script(content), html, count=1)
+        html = re.sub(r'<script[^>]+subsite\.js[^>]*>\s*</script>', lambda m: inline_script(subsite), html, count=1)
+        for a, b in (('"/s/', '"https://boosbiz.com/s/'), ("'/s/", "'https://boosbiz.com/s/"),
+                     ('"/assets/', '"https://boosbiz.com/assets/'), ("'/assets/", "'https://boosbiz.com/assets/")):
+            html = html.replace(a, b)
+        banner = ('<div style="background:#14161A;color:#fff;font:500 12px/34px -apple-system,BlinkMacSystemFont,PingFang SC,Microsoft YaHei,sans-serif;'
+                  'text-align:center;letter-spacing:.04em">预览模式 · 草稿内容，尚未发布（访客看不到）</div>')
+        html = html.replace('<body>', '<body>' + banner, 1)
+        return self._send(200, html, 'text/html; charset=utf-8')
 
     def _upload_file(self, slug, raw):
         sites = load_sites()

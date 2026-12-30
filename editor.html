@@ -202,6 +202,7 @@
           '<div class="sm-row-meta">子域名：' + smEsc(s.subdomain || (s.slug + '.boosbiz.com')) + ' · 更新：' + smEsc(fmtDateTime(s.updatedAt)) + '</div>' +
         '</div>' +
         '<div class="sm-actions">' +
+          '<button type="button" class="sm-btn" data-action="sm-preview" data-slug="' + smEsc(s.slug) + '">预览</button>' +
           '<button type="button" class="sm-btn primary" data-action="sm-edit" data-slug="' + smEsc(s.slug) + '">编辑内容</button>' +
           '<button type="button" class="sm-btn" data-action="sm-publish" data-slug="' + smEsc(s.slug) + '">发布上线</button>' +
           (s.builtin ? '' : '<button type="button" class="sm-btn danger" data-action="sm-archive" data-slug="' + smEsc(s.slug) + '">归档删除</button>') +
@@ -467,6 +468,7 @@
         '</div>' +
         '<div class="sm-actions">' +
           '<span id="geStatus" class="sm-top-sub"></span>' +
+          '<button type="button" class="sm-btn" data-action="ge-preview">预览效果</button>' +
           '<button type="button" class="sm-btn" data-action="ge-save">保存草稿</button>' +
           '<button type="button" class="sm-btn primary" data-action="ge-publish">发布上线</button>' +
         '</div>' +
@@ -565,6 +567,16 @@
       toast('保存失败：网络错误，请稍后重试', 'err');
       return false;
     }
+  }
+
+  async function previewStd() {
+    if (!geState) return;
+    const w = window.open('about:blank', '_blank');
+    const ok = await saveStdDraft();
+    const url = '/api/sites/' + encodeURIComponent(geState.slug) + '/preview';
+    if (w) { try { w.location.href = url; } catch (e) { window.open(url, '_blank'); } }
+    else { window.open(url, '_blank'); }
+    if (!ok) toast('预览显示的是上次已保存的草稿', 'err');
   }
 
   async function publishStd() {
@@ -713,6 +725,10 @@
         return;
       }
       if (act === 'sm-create') { await createSite(); return; }
+      if (act === 'sm-preview') {
+        window.open('/api/sites/' + encodeURIComponent(slug) + '/preview', '_blank');
+        return;
+      }
       if (act === 'sm-edit') {
         await openStdEditor(slug);
         return;
@@ -746,6 +762,7 @@
       if (!geState) return;
 
       if (act === 'ge-save') { await saveStdDraft(); return; }
+      if (act === 'ge-preview') { await previewStd(); return; }
       if (act === 'ge-publish') { await publishStd(); return; }
 
       const i = Number(btn.dataset.idx);
