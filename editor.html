@@ -46,7 +46,8 @@
     .sm-toc-title{display:none}
     .sm-toc a{white-space:nowrap; margin-bottom:0}
   }
-  .sm-card h3{margin:0 0 12px; font-size:13.5px}
+  .sm-card h3{margin:0 0 14px; padding-bottom:10px; border-bottom:1px solid #EEF1F5; font-size:15px; font-weight:800; color:#14161A; display:flex; align-items:center; gap:8px}
+  .sm-card h3::before{content:''; width:4px; height:15px; border-radius:2px; background:#FF6B00; flex:0 0 4px}
   .sm-row{display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; padding:13px 16px; background:#fff; border:1px solid #E6E9EF; border-radius:13px; margin-bottom:10px}
   .sm-row-link{cursor:pointer; transition:border-color .15s, box-shadow .15s}
   .sm-row-link:hover{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.10)}
@@ -76,14 +77,15 @@
   .sm-input:focus{border-color:#FF6B00; box-shadow:0 0 0 3px rgba(255,107,0,.13)}
   .sm-input[type=color]{padding:2px; height:36px; cursor:pointer}
   textarea.sm-input{resize:vertical; min-height:64px; line-height:1.55}
-  .sm-sec{border:1px solid #E6E9EF; border-radius:12px; padding:12px; margin-bottom:12px; background:#FCFCFD}
-  .sm-sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px; flex-wrap:wrap}
-  .sm-sec-name{font-weight:800; font-size:12.5px; display:flex; align-items:center; gap:7px}
+  .sm-sec{border:1px solid #DDE2EA; border-left:4px solid #FF6B00; border-radius:12px; padding:14px 14px 12px; margin-bottom:16px; background:#FFFFFF; box-shadow:0 6px 18px -14px rgba(16,24,40,.25)}
+  .sm-sec-head{display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:12px; padding-bottom:10px; border-bottom:1px dashed #E6E9EF; flex-wrap:wrap}
+  .sm-sec-name{font-weight:800; font-size:14px; color:#14161A; display:flex; align-items:center; gap:8px}
   .sm-sec-actions{display:flex; gap:6px}
   .sm-sec-actions .sm-btn{height:28px; padding:0 9px; font-size:11.5px}
   .sm-items{display:flex; flex-direction:column; gap:8px; margin-top:6px; grid-column:1/-1}
-  .sm-item{border:1px dashed #E6E9EF; border-radius:10px; padding:10px; background:#fff}
-  .sm-item-head{display:flex; justify-content:space-between; align-items:center; font-size:11.5px; color:#7A8291; margin-bottom:6px}
+  .sm-item{border:1px solid #E3E8EF; border-left:3px solid #94A3B8; border-radius:10px; padding:12px; background:#F8FAFC; margin-top:10px}
+  .sm-item-head{display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#475569; margin-bottom:8px}
+  .sm-item-head>span{display:inline-flex; align-items:center; height:22px; padding:0 9px; border-radius:999px; background:#E8EDF5; color:#334155}
   .sm-item-head .sm-btn{height:26px; padding:0 8px; font-size:11px}
   .sm-empty{padding:16px; text-align:center; color:#98A1AE; font-size:12.5px; border:1px dashed #E6E9EF; border-radius:12px; background:#fff}
   .sm-note{margin:0 0 12px; padding:9px 12px; border-radius:10px; background:#FFF7ED; color:#9A4A00; font-size:12px; line-height:1.55}
@@ -630,6 +632,7 @@
     cards.forEach((c, i) => {
       const t = STD_TOC[i];
       if (t) c.id = t[0];
+      c.hidden = false;
       main.appendChild(c);
     });
     const note = smWrap.querySelector(':scope > .sm-note');
@@ -640,22 +643,19 @@
     layout.appendChild(aside);
     layout.appendChild(main);
     smWrap.appendChild(layout);
-
+    if (window.__tocScroll) window.removeEventListener('scroll', window.__tocScroll);
     const links = Array.from(aside.querySelectorAll('a[data-toc]'));
-    function show(id) {
-      cards.forEach((c) => { c.hidden = (c.id !== id); });
-      links.forEach((a) => a.classList.toggle('on', a.dataset.toc === id));
-      window.__tocActive = id;
-      window.scrollTo(0, 0);
-    }
-    aside.addEventListener('click', (e) => {
-      const a = e.target.closest('a[data-toc]');
-      if (!a) return;
-      e.preventDefault();
-      show(a.dataset.toc);
-    });
-    const first = items.some((t) => t[0] === window.__tocActive) ? window.__tocActive : items[0][0];
-    show(first);
+    window.__tocScroll = () => {
+      let cur = items[0][0];
+      for (const t of items) {
+        const el = document.getElementById(t[0]);
+        if (!el) continue;
+        if (el.getBoundingClientRect().top <= 170) cur = t[0];
+      }
+      links.forEach((a) => a.classList.toggle('on', a.dataset.toc === cur));
+    };
+    window.addEventListener('scroll', window.__tocScroll, { passive: true });
+    window.__tocScroll();
   }
 
   async function saveStdDraft() {
