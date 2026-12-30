@@ -293,19 +293,23 @@
     let html = '<div class="sm-note">' + (managerTab === 'guide'
       ? '备赛攻略显示在主站「备赛攻略」栏目。点一条进入编辑，改完点顶部「保存修改」立即生效。'
       : '行业数据显示在主站「行业数据」栏目，每个指标含多期数据。点一条进入编辑，改完点顶部「保存修改」立即生效。') + '</div>';
-    html += '<div class="sm-status-line">共 ' + rows.length + ' 条</div>';
+    const pendingN = rows.filter((x) => x.it.status !== 'published').length;
+    html += '<div class="sm-status-line">共 ' + rows.length + ' 条' + (pendingN ? ' · <b style="color:#B54708">待审核 ' + pendingN + ' 条</b>（审核发布后才会出现在主站）' : '') + '</div>';
     html += rows.map(({ it, i }) =>
       '<div class="sm-row sm-row-link" data-action="hm-edit" data-idx="' + i + '">' +
         '<div class="sm-row-main">' +
           '<div class="sm-row-title">' + smEsc(it.title || it.id) +
-            '<span class="sm-chip ' + (it.status === 'published' ? 'published' : 'draft') + '">' + (it.status === 'published' ? '已发布' : '草稿') + '</span>' +
+            '<span class="sm-chip ' + (it.status === 'published' ? 'published' : 'draft') + '">' + (it.status === 'published' ? '已发布' : '待审核') + '</span>' +
             (it.featured ? '<span class="sm-chip builtin">推荐</span>' : '') +
           '</div>' +
           '<div class="sm-row-meta">' + smEsc(it.category || '') + (it.date ? ' · ' + smEsc(it.date) : '') + ' · ' + smEsc(it.id) + '</div>' +
         '</div>' +
         '<div class="sm-actions">' +
           '<button type="button" class="sm-btn danger" data-action="hm-del" data-idx="' + i + '">删除</button>' +
-          '<button type="button" class="sm-btn primary" data-action="hm-edit" data-idx="' + i + '">编辑</button>' +
+          (it.status === 'published'
+            ? '<button type="button" class="sm-btn" data-action="hm-off" data-idx="' + i + '">下架</button>'
+            : '<button type="button" class="sm-btn primary" data-action="hm-approve" data-idx="' + i + '">审核发布</button>') +
+          '<button type="button" class="sm-btn" data-action="hm-edit" data-idx="' + i + '">编辑</button>' +
         '</div>' +
       '</div>').join('') || '<div class="sm-empty">还没有内容，点右上角「新增」。</div>';
     body.innerHTML = html;
@@ -369,9 +373,10 @@
       const res = await fetch('/api/home-content', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: homeItems }) });
       const j = await res.json().catch(() => ({}));
       if (res.status === 401) { toast('登录已过期，请刷新页面重新登录', 'err'); setTimeout(() => location.reload(), 1500); return; }
-      if (res.ok && j.ok) { homeDirty = false; updateHmStatus(); toast('已保存' + describeGit(j.git), 'ok'); }
-      else toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
-    } catch (e) { toast('保存失败：网络错误', 'err'); }
+      if (res.ok && j.ok) { homeDirty = false; updateHmStatus(); toast('已保存' + describeGit(j.git), 'ok'); return true; }
+      toast('保存失败：' + (j.error || ('HTTP ' + res.status)), 'err');
+      return false;
+    } catch (e) { toast('保存失败：网络错误', 'err'); return false; }
   }
 
   async function loadManagerSites() {
@@ -1203,6 +1208,17 @@
         return;
       }
       if (act === 'hm-save') { await saveHome(); return; }
+      if (act === 'hm-approve' || act === 'hm-off') {
+        const ai = Number(btn.dataset.idx);
+        const ait = homeItems && homeItems[ai];
+        if (!ait) return;
+        ait.status = act === 'hm-approve' ? 'published' : 'draft';
+        homeDirty = true;
+        const saved = await saveHome();
+        renderHome();
+        if (saved && act === 'hm-approve') toast('已审核发布，主站刷新即可看到', 'ok');
+        return;
+      }
       if (act === 'hm-add') {
         if (!homeItems) homeItems = [];
         const stamp = Date.now().toString(36);

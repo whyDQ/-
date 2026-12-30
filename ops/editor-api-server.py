@@ -1101,7 +1101,7 @@ class Handler(BaseHTTPRequestHandler):
         summary = re.sub(r'[#>\s]+', ' ', body).strip()[:70]
         today = datetime.datetime.now(CST).strftime('%Y-%m-%d')
         item = {
-            'id': gid, 'type': 'guide', 'title': title, 'status': 'published', 'featured': False,
+            'id': gid, 'type': 'guide', 'title': title, 'status': 'draft', 'featured': False,
             'summary': summary, 'body': body, 'short': '', 'headline': title, 'category': category,
             'teamSize': '', 'mode': '', 'related': '', 'organizer': '', 'audience': '', 'unit': '',
             'sourceName': '', 'year': '', 'tags': tags, 'categories': [], 'cover': cover,
@@ -1127,7 +1127,7 @@ class Handler(BaseHTTPRequestHandler):
         with _lock:
             _guide_submits[ip] = times + [now]
         git_sync_best_effort('公开投稿：' + title[:20])
-        return self._json(200, {'ok': True, 'id': gid, 'url': 'https://boosbiz.com/#read/' + gid}, cors)
+        return self._json(200, {'ok': True, 'id': gid, 'pending': True, 'message': '提交成功，等待管理员审核'}, cors)
 
     def _get_home_content(self):
         try:
