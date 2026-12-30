@@ -34,6 +34,7 @@ SITE_BACKUPS_DIR = os.path.join(BACKUP_DIR, 'sites')
 ARCHIVE_DIR = os.path.join(BACKUP_DIR, 'archive')
 HOME_CONTENT = os.path.join(DATA_DIR, 'boosbiz-content.json')
 HOME_BACKUP_DIR = os.path.join(BACKUP_DIR, 'home-content')
+GUIDE_ASSETS = os.path.join(DATA_DIR, 'guide-assets')
 PASS_FILE = os.environ.get('EDITOR_PASS_FILE', '/run/editor-password')
 PHONE = os.environ.get('EDITOR_PHONE', '').strip()          # 绑定的登录手机号（11 位）
 SMS_SECRET_ID = os.environ.get('TENCENT_SMS_SECRET_ID', '').strip()
@@ -125,6 +126,7 @@ def destroy_session(tok):
 
 # ---------------- 手机号 + 短信验证码登录 ----------------
 
+_guide_submits = {}   # ip -> [timestamps]
 _sms_codes = {}   # phone -> {hash, exp, attempts, last, times[]}
 _sms_ip = {}      # ip -> [send timestamps]
 
@@ -768,6 +770,15 @@ class Handler(BaseHTTPRequestHandler):
 
         return self._send(302, '', 'text/plain; charset=utf-8', [('Location', '/')])
 
+    # ---------- CORS 预检 ----------
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header('Access-Control-Allow-Origin', '*')
+        self.send_header('Access-Control-Allow-Methods', 'POST, OPTIONS')
+        self.send_header('Access-Control-Allow-Headers', 'Content-Type')
+        self.send_header('Access-Control-Max-Age', '86400')
+        self.end_headers()
+
     # ---------- POST ----------
     def do_POST(self):
         path = self.path.split('?', 1)[0].rstrip('/')
@@ -788,6 +799,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, {'ok': True}, [
                 ('Set-Cookie', 'yb_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict'),
             ])
+        if path == '/api/guide/submit':
+            return self._submit_guide(raw)
         if path == '/api/home-content':
             if not self._authed():
                 return self._unauth()
@@ -1018,6 +1031,103 @@ class Handler(BaseHTTPRequestHandler):
             item['hasPublished'] = os.path.exists(published_file(slug))
             out.append(item)
         return self._json(200, {'ok': True, 'sites': out})
+
+    def _submit_guide(self, raw):
+        """公开投稿：任何人可发布一篇备赛攻略（无需登录），限流 + 校验。"""
+        cors = [('Access-Control-Allow-Origin', '*')]
+        ip = self._client_ip()
+        now = time.time()
+        with _lock:
+            times = [t for t in _guide_submits.get(ip, []) if now - t < 3600]
+            if len(times) >= 3:
+                return self._json(429, {'ok': False, 'error': '发布太频繁了，请一小时后再试'}, cors)
+        data = self._body_json(raw)
+        if data is None:
+            return self._json(400, {'ok': False, 'error': '请求格式不正确'}, cors)
+        title = str(data.get('title') or '').strip()[:60]
+        body = str(data.get('body') or '').strip()
+        category = str(data.get('category') or '').strip()[:20]
+        raw_tags = data.get('tags') or []
+        image = str(data.get('image') or '')
+        if len(title) < 2:
+            return self._json(400, {'ok': False, 'error': '请填写标题（至少 2 个字）'}, cors)
+        if len(body) < 30:
+            return self._json(400, {'ok': False, 'error': '正文至少写 30 个字'}, cors)
+        if len(body) > 8000:
+            return self._json(400, {'ok': False, 'error': '正文最多 8000 字'}, cors)
+        tags = []
+        if isinstance(raw_tags, list):
+            for t in raw_tags:
+                t = str(t).strip()[:20]
+                if t and t not in tags:
+                    tags.append(t)
+        tags = tags[:8]
+        try:
+            with open(HOME_CONTENT, 'r', encoding='utf-8') as f:
+                items = json.load(f)
+        except Exception:
+            items = []
+        if not isinstance(items, list):
+            items = []
+        stamp = base64.b32encode(os.urandom(5)).decode('ascii').lower().rstrip('=')
+        gid = 'guide-' + stamp
+        existing = {str(it.get('id')) for it in items if isinstance(it, dict)}
+        while gid in existing:
+            stamp = base64.b32encode(os.urandom(5)).decode('ascii').lower().rstrip('=')
+            gid = 'guide-' + stamp
+        cover = 'guide'
+        if image.startswith('data:') and ',' in image:
+            head, b64 = image.split(',', 1)
+            ext = '.png'
+            if 'image/jpeg' in head or 'image/jpg' in head:
+                ext = '.jpg'
+            elif 'image/webp' in head:
+                ext = '.webp'
+            try:
+                blob = base64.b64decode(b64, validate=True)
+            except Exception:
+                return self._json(400, {'ok': False, 'error': '图片数据不正确'}, cors)
+            if len(blob) > 5 * 1024 * 1024:
+                return self._json(413, {'ok': False, 'error': '封面图片不能超过 5MB'}, cors)
+            if blob:
+                try:
+                    os.makedirs(GUIDE_ASSETS, exist_ok=True)
+                    fname = gid + ext
+                    with open(os.path.join(GUIDE_ASSETS, fname), 'wb') as f:
+                        f.write(blob)
+                    cover = '/guide-assets/' + fname
+                except OSError as exc:
+                    return self._json(500, {'ok': False, 'error': '保存图片失败：' + str(exc)}, cors)
+        summary = re.sub(r'[#>\s]+', ' ', body).strip()[:70]
+        today = datetime.datetime.now(CST).strftime('%Y-%m-%d')
+        item = {
+            'id': gid, 'type': 'guide', 'title': title, 'status': 'published', 'featured': False,
+            'summary': summary, 'body': body, 'short': '', 'headline': title, 'category': category,
+            'teamSize': '', 'mode': '', 'related': '', 'organizer': '', 'audience': '', 'unit': '',
+            'sourceName': '', 'year': '', 'tags': tags, 'categories': [], 'cover': cover,
+            'heroImage': '', 'source': '', 'date': today,
+        }
+        items.insert(0, item)
+        try:
+            os.makedirs(HOME_BACKUP_DIR, exist_ok=True)
+            if os.path.exists(HOME_CONTENT):
+                shutil.copy2(HOME_CONTENT, os.path.join(HOME_BACKUP_DIR, 'boosbiz-content-' + stamp_ms() + '.json'))
+            files = sorted(f for f in os.listdir(HOME_BACKUP_DIR) if f.endswith('.json'))
+            for old in files[:-40]:
+                try:
+                    os.remove(os.path.join(HOME_BACKUP_DIR, old))
+                except OSError:
+                    pass
+        except OSError:
+            pass
+        try:
+            atomic_write(HOME_CONTENT, json.dumps(items, ensure_ascii=False, indent=2) + '\n')
+        except OSError as exc:
+            return self._json(500, {'ok': False, 'error': '保存失败：' + str(exc)}, cors)
+        with _lock:
+            _guide_submits[ip] = times + [now]
+        git_sync_best_effort('公开投稿：' + title[:20])
+        return self._json(200, {'ok': True, 'id': gid, 'url': 'https://boosbiz.com/#read/' + gid}, cors)
 
     def _get_home_content(self):
         try:

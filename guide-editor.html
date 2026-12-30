@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>发布备赛攻略 · 帛盛商赛</title>
+<meta name="theme-color" content="#ffffff">
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{background:#fff;color:#222;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;line-height:1.6;-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .top{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;height:56px;padding:0 20px;background:rgba(255,255,255,.96);border-bottom:1px solid #f0f0f0}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:16px}
+  .brand i{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:#ff2442;color:#fff;font-style:normal;font-size:14px}
+  .top .back{font-size:14px;color:#666}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 60px}
+  .card{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:32px;background:#fff;border:1px solid #f0f0f0;border-radius:18px;padding:26px}
+  .cover{position:relative;aspect-ratio:3/4;border-radius:14px;background:#f7f7f7;border:1px dashed #dcdcdc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;overflow:hidden;color:#999;font-size:14px}
+  .cover:hover{border-color:#ff2442;color:#ff2442}
+  .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:none}
+  .cover.has img{display:block}
+  .cover.has .hint{display:none}
+  .cover .hint{display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none}
+  .cover .plus{width:46px;height:46px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:26px;color:#bbb;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+  .cover .rm{position:absolute;right:8px;top:8px;z-index:2;display:none;width:28px;height:28px;border:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;font-size:15px;cursor:pointer}
+  .cover.has .rm{display:block}
+  .fields{min-width:0;display:flex;flex-direction:column;gap:14px}
+  .title{width:100%;border:0;outline:0;font-size:20px;font-weight:800;padding:4px 0;font-family:inherit}
+  .title::placeholder{color:#c4c4c4;font-weight:700}
+  .rule{height:1px;background:#f0f0f0}
+  .body{width:100%;min-height:260px;border:0;outline:0;resize:vertical;font-size:15px;line-height:1.85;padding:2px 0;font-family:inherit}
+  .body::placeholder{color:#c4c4c4}
+  .meta{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+  .sel{height:36px;border:1px solid #eee;border-radius:999px;padding:0 14px;font:inherit;font-size:13px;color:#555;background:#fafafa;outline:0}
+  .tagbox{display:flex;flex-wrap:wrap;gap:8px;align-items:center;min-height:36px}
+  .tag{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:#f5f5f5;color:#3a6ea5;font-size:13px}
+  .tag b{cursor:pointer;font-weight:400;color:#999}
+  .taginput{border:0;outline:0;font:inherit;font-size:13px;min-width:120px;flex:1;padding:6px 0}
+  .count{font-size:12px;color:#bbb;text-align:right}
+  .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:6px}
+  .tip{font-size:12px;color:#999;line-height:1.6}
+  .publish{height:44px;padding:0 34px;border:0;border-radius:999px;background:#ff2442;color:#fff;font-size:15px;font-weight:700;cursor:pointer;font-family:inherit}
+  .publish:hover{background:#e81e3a}
+  .publish:disabled{opacity:.6;cursor:default}
+  .err{min-height:18px;font-size:13px;color:#d92d20}
+  .ok{color:#067647}
+  .note{max-width:1000px;margin:14px auto 0;padding:0 20px;font-size:12px;color:#999;line-height:1.7}
+  @media (max-width:760px){
+    .card{grid-template-columns:1fr;gap:20px;padding:18px}
+    .cover{aspect-ratio:4/3}
+    .body{min-height:180px}
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="https://boosbiz.com/"><i>帛</i>帛盛商赛 · 发布备赛攻略</a>
+  <a class="back" href="https://boosbiz.com/#guides">返回备赛攻略</a>
+</header>
+
+<main class="wrap">
+  <div class="card">
+    <div>
+      <div class="cover" id="cover" role="button" tabindex="0" aria-label="上传封面图片">
+        <img id="coverImg" alt="封面预览">
+        <button class="rm" id="rmCover" type="button" aria-label="移除图片">×</button>
+        <div class="hint">
+          <div class="plus">＋</div>
+          <div>点击上传封面图片</div>
+          <div style="font-size:12px;color:#bbb">建议 3:4 竖图，jpg / png / webp，≤5MB</div>
+        </div>
+      </div>
+      <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+    </div>
+
+    <div class="fields">
+      <input class="title" id="title" maxlength="40" placeholder="填写标题会有更多人看到哦～" autocomplete="off">
+      <div class="rule"></div>
+      <textarea class="body" id="body" maxlength="8000" placeholder="写下你的备赛经验：怎么选题、怎么组队、怎么准备答辩……真诚分享会帮到更多同学。&#10;&#10;小技巧：用「## 小标题」分段，阅读更清楚。"></textarea>
+      <div class="count"><span id="bodyCount">0</span> / 8000</div>
+      <div class="meta">
+        <select class="sel" id="category">
+          <option value="">选择分类（可选）</option>
+          <option>选题立项</option>
+          <option>团队协作</option>
+          <option>调研分析</option>
+          <option>方案写作</option>
+          <option>路演答辩</option>
+          <option>经验复盘</option>
+        </select>
+      </div>
+      <div class="tagbox" id="tagbox">
+        <input class="taginput" id="tagInput" maxlength="20" placeholder="添加话题标签，回车确认（最多 8 个）">
+      </div>
+      <div class="foot">
+        <div class="tip">发布后将直接显示在主站「备赛攻略」栏目。<br>请勿发布广告、联系方式或侵权内容。</div>
+        <button class="publish" id="publish" type="button">发布</button>
+      </div>
+      <div class="err" id="msg"></div>
+    </div>
+  </div>
+</main>
+<div class="note">投稿即表示同意内容公开展示。本站会保留原文与发布时间，内容如涉侵权可联系删除。</div>
+
+<script>
+(function () {
+  var API = 'https://yijnsim.com/api/guide/submit';
+  var tags = [];
+  var coverData = '';
+
+  var file = document.getElementById('file');
+  var cover = document.getElementById('cover');
+  var coverImg = document.getElementById('coverImg');
+  var rmCover = document.getElementById('rmCover');
+  var title = document.getElementById('title');
+  var body = document.getElementById('body');
+  var bodyCount = document.getElementById('bodyCount');
+  var category = document.getElementById('category');
+  var tagbox = document.getElementById('tagbox');
+  var tagInput = document.getElementById('tagInput');
+  var publish = document.getElementById('publish');
+  var msg = document.getElementById('msg');
+
+  function say(text, ok) { msg.textContent = text || ''; msg.className = 'err' + (ok ? ' ok' : ''); }
+
+  cover.addEventListener('click', function (e) { if (e.target === rmCover) return; file.click(); });
+  cover.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } });
+  rmCover.addEventListener('click', function (e) {
+    e.stopPropagation();
+    coverData = ''; coverImg.removeAttribute('src'); cover.classList.remove('has'); file.value = '';
+  });
+
+  file.addEventListener('change', function () {
+    var f = file.files && file.files[0];
+    if (!f) return;
+    if (f.size > 5 * 1024 * 1024) { say('封面图片不能超过 5MB'); file.value = ''; return; }
+    var fr = new FileReader();
+    fr.onload = function () {
+      coverData = String(fr.result || '');
+      coverImg.src = coverData;
+      cover.classList.add('has');
+      say('');
+    };
+    fr.readAsDataURL(f);
+  });
+
+  body.addEventListener('input', function () { bodyCount.textContent = body.value.length; });
+
+  function renderTags() {
+    Array.prototype.slice.call(tagbox.querySelectorAll('.tag')).forEach(function (el) { el.remove(); });
+    tags.forEach(function (t, i) {
+      var el = document.createElement('span');
+      el.className = 'tag';
+      el.appendChild(document.createTextNode('#' + t));
+      var b = document.createElement('b');
+      b.textContent = '×';
+      b.addEventListener('click', function () { tags.splice(i, 1); renderTags(); });
+      el.appendChild(b);
+      tagbox.insertBefore(el, tagInput);
+    });
+  }
+  function addTag() {
+    var v = (tagInput.value || '').replace(/^#+/, '').replace(/[，,、\s]+/g, ' ').trim();
+    if (!v) return;
+    if (tags.length >= 8) { say('最多添加 8 个标签'); tagInput.value = ''; return; }
+    if (tags.indexOf(v) < 0) tags.push(v.slice(0, 20));
+    tagInput.value = '';
+    renderTags();
+  }
+  tagInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ',' || e.key === '，' || e.key === ' ') { e.preventDefault(); addTag(); }
+    if (e.key === 'Backspace' && !tagInput.value && tags.length) { tags.pop(); renderTags(); }
+  });
+  tagInput.addEventListener('blur', addTag);
+
+  publish.addEventListener('click', function () {
+    say('');
+    var t = (title.value || '').trim();
+    var b = (body.value || '').trim();
+    if (t.length < 2) { say('请填写标题（至少 2 个字）'); title.focus(); return; }
+    if (b.length < 30) { say('正文至少写 30 个字，说清楚你的经验'); body.focus(); return; }
+    addTag();
+    publish.disabled = true; publish.textContent = '发布中…';
+    fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: t, body: b, category: category.value, tags: tags, image: coverData })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        if (res.ok && res.j && res.j.ok) {
+          say('发布成功！正在跳转到备赛攻略…', true);
+          setTimeout(function () { location.href = 'https://boosbiz.com/#guides'; }, 900);
+          return;
+        }
+        say((res.j && res.j.error) || '发布失败，请稍后再试');
+        publish.disabled = false; publish.textContent = '发布';
+      })
+      .catch(function () {
+        say('网络错误，请检查网络后重试');
+        publish.disabled = false; publish.textContent = '发布';
+      });
+  });
+})();
+</script>
+</body>
+</html>

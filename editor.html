@@ -342,8 +342,6 @@
       hmArea('首屏标题（可换行，可留空）', 'headline', it.headline, 2) +
       hmField('日期（YYYY-MM-DD）', 'date', it.date) +
       hmField('标签（用逗号分隔）', 'tags', (it.tags || []).join('，')) +
-      hmSelect('状态', 'status', it.status || 'published', [['published', '已发布'], ['draft', '草稿']]) +
-      hmSelect('是否推荐', 'featured', it.featured ? 'yes' : 'no', [['no', '否'], ['yes', '是']]) +
       '</div></div>';
     if (!isData) {
       h += '<div class="sm-card"><h3>攻略正文</h3><div class="sm-form-grid">' +

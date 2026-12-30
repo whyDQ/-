@@ -4,7 +4,7 @@ const ui = {
  events:{category:'全部',status:'all',mode:'all',q:'',order:'recommended',view:'grid',month:''},
  guides:{category:'全部',q:''}, data:{category:'全部',q:''}, saved:{category:'全部',q:''}
 };
-const headerLinks=()=>['home','events','guides','data','about'].map(k=>`<a href="#${k}" ${ui.page===k?'aria-current="page"':''}>${LABELS[k]}</a>`).join('');
+const headerLinks=()=>['home','events','guides','data','about'].map(k=>`<a href="#${k}" ${ui.page===k?'aria-current="page"':''}>${LABELS[k]}</a>`).join('')+`<a class="nav-write" href="/guide-editor.html">写攻略</a>`;
 function frame(){
  $('#mast').innerHTML=ui.page==='admin'?studioHeader():`<div class="container topbar">${logo()}<nav aria-label="主导航">${headerLinks()}</nav>
  <div class="tools">
